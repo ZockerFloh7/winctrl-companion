@@ -20,7 +20,7 @@ function action(type, label, value="", color=160, options=null) {
 
 definitions.push({type: "winctrl_when", message0: "Wenn Aktion gestartet wird", nextStatement: null, colour: 230});
 action("start_app", "Programm starten", "notepad.exe");
-action("start_app_hidden", "Programm unsichtbar starten (ohne Fenster)", "powershell -NoProfile -File C:\\Skripte\\screenshot.ps1");
+action("start_app_hidden", "Programm unsichtbar starten (ohne Fenster)", "powershell -NoProfile -File C:\\Skripte\\skript.ps1");
 action("open_url", "Webseite öffnen", "https://example.com");
 action("focus_window", "Fenster fokussieren", "Editor");
 action("press_key", "Taste drücken", "enter", 20);
@@ -86,6 +86,28 @@ for (const [type, label, value] of [["window_exists", "Fenster vorhanden", "Edit
 }
 definitions.push({type: "winctrl_clipboard", message0: "Zwischenablage lesen", output: "String", colour: 210});
 
+definitions.push({
+    type: "winctrl_screenshot",
+    message0: "Screenshot speichern unter %1 Bildschirm %2",
+    args0: [
+        {type: "field_input", name: "VALUE", text: "%USERPROFILE%\\Pictures\\WinCtrl\\screenshot.png"},
+        {type: "field_dropdown", name: "SCREEN", options: [["Alle Monitore", "all"], ["Hauptmonitor", "primary"]]}
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 200,
+    tooltip: "Speichert ein Bildschirmfoto ohne externes Programm. Format nach Endung: .png, .jpg oder .bmp. " +
+        "%VARIABLEN% werden ersetzt, {zeit} wird zu einem Zeitstempel (z. B. screenshot_{zeit}.png). " +
+        "Eine vorhandene Datei wird überschrieben."
+});
+definitions.push({
+    type: "winctrl_screenshot_path",
+    message0: "Pfad des letzten Screenshots",
+    output: "String",
+    colour: 200,
+    tooltip: "Vollständiger Pfad der zuletzt in dieser Aktion gespeicherten Datei, z. B. für „Rückgabewert senden (Wert)“"
+});
+
 const cat = (name, types) => ({kind: "category", name, contents: types.map(type => ({kind: "block", type}))});
 const toolbox = {
     kind: "categoryToolbox",
@@ -100,6 +122,7 @@ const toolbox = {
         cat("Eingabe", ["winctrl_press_key", "winctrl_hotkey", "winctrl_type_text", "winctrl_paste_text"]),
         cat("Maus", ["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click", "winctrl_scroll"]),
         cat("Abfragen", ["winctrl_window_exists", "winctrl_file_exists", "winctrl_clipboard"]),
+        cat("Bildschirm", ["winctrl_screenshot", "winctrl_screenshot_path"]),
         cat("Medien", ["winctrl_media"]),
         cat("System", ["winctrl_wait", "winctrl_lock_pc", "winctrl_shutdown_pc"])
     ]

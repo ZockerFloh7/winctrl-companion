@@ -49,16 +49,90 @@ def audio(value=None, mute=None):
         comtypes.CoUninitialize()
 
 
+SCREENSHOT_FORMATS = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".bmp": "BMP"}
+SCREENSHOT_CONTENT_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".bmp": "image/bmp"}
+# Pointer to the newest screenshot in the data folder; read by GET /screenshot/last.
+LAST_SCREENSHOT_FILE = "last_screenshot.json"
+
+
+def replace_with_retry(source, target, attempts=20, delay=0.05):
+    """os.replace, retried while another process (e.g. the HTTP server or a
+    network share reader) still has the target open, which Windows refuses."""
+    for attempt in range(attempts):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(delay)
+
+
+def remember_screenshot(target, size):
+    import json
+    from datetime import datetime
+    import storage as store
+    record = {"path": str(target), "time": datetime.now().astimezone().isoformat(timespec="seconds"),
+              "width": size[0], "height": size[1]}
+    final = store.DATA / LAST_SCREENSHOT_FILE
+    temp = final.with_suffix(".tmp")
+    temp.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+    replace_with_retry(temp, final)
+
+
+def screenshot(path, screen="all"):
+    """Capture the screen into an image file; returns (absolute path, (width, height)).
+
+    "{zeit}" in the path becomes a timestamp. The file is written under a
+    temporary name first and then renamed, so a reader polling the file never
+    sees a half-written image.
+    """
+    from PIL import ImageGrab
+    raw = str(path).strip()
+    if not raw:
+        raise ValueError("Bitte einen Dateipfad für den Screenshot angeben.")
+    target = os.path.expandvars(raw.replace("{zeit}", time.strftime("%Y%m%d-%H%M%S")))
+    if not os.path.isabs(target):
+        raise ValueError(f"Bitte einen vollständigen Pfad angeben, zum Beispiel C:\\Screenshots\\bild.png: {target}")
+    fmt = SCREENSHOT_FORMATS.get(os.path.splitext(target)[1].lower())
+    if not fmt:
+        raise ValueError("Der Screenshot-Pfad muss auf .png, .jpg oder .bmp enden.")
+    if screen not in ("all", "primary"):
+        raise ValueError("Unbekannte Bildschirmauswahl.")
+    try:
+        image = ImageGrab.grab(all_screens=screen == "all")
+    except OSError as error:
+        raise RuntimeError(f"Screenshot fehlgeschlagen (PC gesperrt oder keine aktive Sitzung?): {error}") from error
+    if fmt == "JPEG":
+        image = image.convert("RGB")
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    temp = target + ".tmp"
+    try:
+        image.save(temp, format=fmt, **({"quality": 90} if fmt == "JPEG" else {}))
+        replace_with_retry(temp, target)
+    except BaseException:
+        try:
+            os.remove(temp)
+        except OSError:
+            pass
+        raise
+    return target, image.size
+
+
 def extend_runner(Base):
     class ExtendedRunner(Base):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self.loop_depth = 0
+            self.last_screenshot = ""
 
         def value(self, b):
             if b and b.get("type") == "winctrl_process_running":
                 self.check()
                 return process_running(self.field(b, "VALUE"))
+            if b and b.get("type") == "winctrl_screenshot_path":
+                self.check()
+                return self.last_screenshot
             return super().value(b)
 
         def sequence(self, b):
@@ -154,6 +228,14 @@ def extend_runner(Base):
                     if window.isMinimized:
                         window.restore()
                     window.activate()
+            elif t == "winctrl_screenshot":
+                target, (width, height) = screenshot(value, self.field(b, "SCREEN", "all"))
+                self.last_screenshot = target
+                self.emit("INFO", f"Screenshot gespeichert: {target} ({width}x{height})")
+                try:
+                    remember_screenshot(target, (width, height))
+                except Exception as error:
+                    self.emit("WARNING", f"Screenshot gespeichert, aber /screenshot/last nicht aktualisiert: {error}")
             elif t == "winctrl_double_click":
                 import pyautogui
                 pyautogui.doubleClick(interval=0.1)

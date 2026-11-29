@@ -24,8 +24,11 @@ import autostart
 from executor import execute_plan
 import network_policy
 from version import __version__
+from winctrl_extensions import LAST_SCREENSHOT_FILE, SCREENSHOT_CONTENT_TYPES
 # WINCTRL_FEATURE_UPDATE
 # WINCTRL_UI_V2
+
+SCREENSHOT_LAST_PATH = "/screenshot/last"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
@@ -127,6 +130,8 @@ def validate(a, others):
     a.pop("tags", None)
     if a["trigger"] == "/ping":
         raise ValueError("/ping ist für die Verbindungsprüfung reserviert.")
+    if a["trigger"] == SCREENSHOT_LAST_PATH:
+        raise ValueError(SCREENSHOT_LAST_PATH + " ist für den Abruf des letzten Screenshots reserviert.")
     raw_to = a.get("timeout_minutes")
     if raw_to is None or str(raw_to).strip() == "":
         a["timeout_minutes"] = None
@@ -532,6 +537,29 @@ def post_autostart():
     return jsonify(enabled=res)
 
 
+def screenshot_marker():
+    """Modification time of the last-screenshot pointer, None if there is none yet."""
+    try:
+        return os.stat(store.DATA / LAST_SCREENSHOT_FILE).st_mtime_ns
+    except OSError:
+        return None
+
+
+def screenshot_since(marker):
+    """Metadata of a screenshot saved after marker was taken, else None."""
+    current = screenshot_marker()
+    if current is None or current == marker:
+        return None
+    try:
+        info = store.read(LAST_SCREENSHOT_FILE, {})
+    except (OSError, ValueError):
+        return None
+    if not isinstance(info, dict):
+        return None
+    return {"url": SCREENSHOT_LAST_PATH, "time": info.get("time"),
+            "width": info.get("width"), "height": info.get("height")}
+
+
 class CommandServer(ThreadingHTTPServer):
     allow_reuse_address = True
     daemon_threads = True
@@ -559,6 +587,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply_json(403, {"status": 0, "status_text": "failed", "response": "Unauthorized", "error": "Unauthorized"})
             if p.path == "/ping":
                 return self.reply_json(200, {"service": "winctrl", "response": "pong", "status_text": "pong"})
+            if p.path == SCREENSHOT_LAST_PATH:
+                return self.send_last_screenshot()
 
             a = next((x for x in store.actions() if x.get("enabled") and x.get("trigger") and x["trigger"] == p.path), None)
             if not a:
@@ -570,6 +600,7 @@ class Handler(BaseHTTPRequestHandler):
                 jid = new_job(a, "HTTP")
                 active_job_id = jid
 
+            marker = screenshot_marker()
             run_worker_process(jid, a, c, "HTTP")
             with jobs_lock:
                 j = jobs[jid]
@@ -592,11 +623,41 @@ class Handler(BaseHTTPRequestHandler):
                     "response": ret_val if ret_val else "OK",
                     "return_value": ret_val
                 }
+                # Tells the client (ioBroker adapter) to fetch the new image from /screenshot/last.
+                shot = screenshot_since(marker)
+                if shot:
+                    payload["screenshot"] = shot
                 self.reply_json(200, payload)
 
         except Exception as e:
             logging.exception("HTTP-Fehler")
             self.reply_json(500, {"status": 0, "status_text": "failed", "response": str(e), "error": str(e)})
+
+    def send_last_screenshot(self):
+        # Only the file recorded by the screenshot block is served, never a path from the request.
+        data = info = None
+        try:
+            info = store.read(LAST_SCREENSHOT_FILE, {})
+            path = str(info.get("path", "")) if isinstance(info, dict) else ""
+            content_type = SCREENSHOT_CONTENT_TYPES.get(os.path.splitext(path)[1].lower())
+            if path and content_type:
+                with open(path, "rb") as f:
+                    data = f.read()
+        except (OSError, ValueError):
+            data = None
+        if data is None:
+            return self.reply_json(404, {"status": 0, "status_text": "failed", "response": "Noch kein Screenshot vorhanden", "error": "Not Found"})
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        if info.get("time"):
+            self.send_header("X-WinCtrl-Screenshot-Time", str(info["time"]))
+        self.end_headers()
+        try:
+            self.wfile.write(data)
+        except OSError:
+            pass
 
     def reply_json(self, code, obj):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
