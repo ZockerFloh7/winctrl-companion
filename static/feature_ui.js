@@ -28,6 +28,7 @@ window.createCategorySelect = function(value='') {
     if(header&&!document.querySelector('.brand-home')) {
         const brand=make('a',undefined,'brand-home');brand.href='/';brand.title='Zur Hauptseite';
         const title=make('span','Windows Control');brand.append(title);
+        if(window.winctrlVersion)brand.append(make('span','v'+window.winctrlVersion,'brand-version'));
         // Logo URL is supplied only when an actual image has been installed.
         if(window.winctrlLogoUrl) {
             const img=make('img');img.alt='';img.src=window.winctrlLogoUrl;

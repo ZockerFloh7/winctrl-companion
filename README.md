@@ -18,6 +18,29 @@ Blockly zusammengestellt.
 - Aktionszeitlimit und manueller Abbruch des Aktions-Workers
 - Optionaler Autostart bei der Windows-Anmeldung
 
+## Installationsprogramm verwenden
+
+`WinCtrl-Setup-<Version>.exe` starten. Das Setup fragt zuerst:
+
+- **Für alle Benutzer installieren** (Adminrechte): Installation nach
+  `C:\Program Files\WinCtrl`. Auf Wunsch wird eine Freigabe in der
+  Windows-Firewall für private Netzwerke und Domänennetzwerke angelegt,
+  damit ioBroker den PC erreicht.
+- **Nur für mich installieren** (ohne Adminrechte): Installation nach
+  `%LOCALAPPDATA%\Programs\WinCtrl`. Die Firewall-Freigabe bestätigt man
+  beim ersten Start im Windows-Dialog.
+
+Optional legt das Setup Autostart und eine Desktop-Verknüpfung an.
+Einstellungen, Aktionen und Logs liegen in beiden Fällen pro Benutzer unter
+`%LOCALAPPDATA%\WinCtrl` und bleiben bei einem Update erhalten. Beim
+Deinstallieren fragt das Programm, ob diese Daten mit entfernt werden sollen.
+
+Ist das Netzwerk in Windows als „Öffentlich“ eingestuft, greift die
+Firewall-Freigabe des Setups nicht. Dann das Netzwerk auf „Privat“ stellen.
+
+Das Setup ist nicht signiert. Windows SmartScreen kann deshalb beim ersten
+Start warnen („Weitere Informationen“ → „Trotzdem ausführen“).
+
 ## Windows-EXE verwenden
 
 Sobald ein Release verfügbar ist:
@@ -119,6 +142,35 @@ Worker-Meldungen werden über temporäre Dateien übertragen.
 
 Die Build-Abhängigkeiten sind derzeit nicht vollständig auf exakte
 Versionen festgelegt.
+
+## Installationsprogramm bauen
+
+Zusätzlich wird Inno Setup 6 benötigt:
+
+```powershell
+winget install JRSoftware.InnoSetup
+```
+
+Die Versionsnummer steht nur in `version.py`. Sie wird oben links in der
+Weboberfläche angezeigt und für den Namen des Setups verwendet. Für ein
+neues Release zuerst dort die Version erhöhen.
+
+Danach baut ein Aufruf zuerst die EXE und dann das Setup:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
+```
+
+Ergebnis:
+
+```text
+dist\WinCtrl-Setup-1.0.0.exe
+```
+
+Mit `-SkipExeBuild` wird eine bereits vorhandene `dist\WinCtrl.exe`
+verwendet. Das Installer-Skript liegt unter `installer\WinCtrl.iss`.
+Liegt beim Bauen ein Ordner `release-sources` vor (z. B. mit den
+pystray-Quellen), wird er unter `sources` mit installiert.
 
 ## Tests
 

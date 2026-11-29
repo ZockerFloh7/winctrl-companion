@@ -23,12 +23,19 @@ import storage as store
 import autostart
 from executor import execute_plan
 import network_policy
+from version import __version__
 # WINCTRL_FEATURE_UPDATE
 # WINCTRL_UI_V2
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 ADMIN_KEY = secrets.token_urlsafe(32)
+
+
+@app.context_processor
+def inject_version():
+    return {"app_version": __version__}
+
 
 jobs = {}
 jobs_lock = threading.RLock()
