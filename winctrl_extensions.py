@@ -80,9 +80,60 @@ def remember_screenshot(target, size):
     replace_with_retry(temp, final)
 
 
+def list_monitors():
+    """All monitors as (is_primary, (left, top, right, bottom)) in physical pixels."""
+    import ctypes
+    from ctypes import wintypes
+    # Own WinDLL instance, so the argtypes below do not leak into other users of ctypes.windll.
+    user32 = ctypes.WinDLL("user32")
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                    ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+
+    monitor_enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMONITOR, wintypes.HDC,
+                                           ctypes.POINTER(wintypes.RECT), wintypes.LPARAM)
+    user32.EnumDisplayMonitors.argtypes = [wintypes.HDC, ctypes.POINTER(wintypes.RECT), monitor_enum_proc, wintypes.LPARAM]
+    user32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(MONITORINFO)]
+    found = []
+
+    def collect(handle, _hdc, _rect, _data):
+        info = MONITORINFO()
+        info.cbSize = ctypes.sizeof(MONITORINFO)
+        if user32.GetMonitorInfoW(handle, ctypes.byref(info)):
+            r = info.rcMonitor
+            found.append((bool(info.dwFlags & 1), (r.left, r.top, r.right, r.bottom)))  # 1 = MONITORINFOF_PRIMARY
+        return True
+
+    # Pillow captures per-monitor DPI aware; the same context here gives the
+    # monitor rectangles in the pixel coordinates of the captured image.
+    set_context = getattr(user32, "SetThreadDpiAwarenessContext", None)
+    previous = None
+    if set_context:
+        set_context.restype = ctypes.c_void_p
+        set_context.argtypes = [ctypes.c_void_p]
+        previous = set_context(-3)  # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE
+    try:
+        if not user32.EnumDisplayMonitors(None, None, monitor_enum_proc(collect), 0):
+            raise RuntimeError("Monitore konnten nicht ermittelt werden.")
+    finally:
+        if previous:
+            set_context(previous)
+    return found
+
+
+def secondary_monitor(monitors):
+    """Rectangle of the second monitor: the leftmost one that is not the primary."""
+    others = sorted(rect for primary, rect in monitors if not primary)
+    if not others:
+        raise RuntimeError("Kein zweiter Monitor gefunden.")
+    return others[0]
+
+
 def screenshot(path, screen="all"):
     """Capture the screen into an image file; returns (absolute path, (width, height)).
 
+    screen: "all" (all monitors), "primary" or "secondary" (see secondary_monitor).
     "{zeit}" in the path becomes a timestamp. The file is written under a
     temporary name first and then renamed, so a reader polling the file never
     sees a half-written image.
@@ -97,10 +148,13 @@ def screenshot(path, screen="all"):
     fmt = SCREENSHOT_FORMATS.get(os.path.splitext(target)[1].lower())
     if not fmt:
         raise ValueError("Der Screenshot-Pfad muss auf .png, .jpg oder .bmp enden.")
-    if screen not in ("all", "primary"):
+    if screen not in ("all", "primary", "secondary"):
         raise ValueError("Unbekannte Bildschirmauswahl.")
     try:
-        image = ImageGrab.grab(all_screens=screen == "all")
+        if screen == "secondary":
+            image = ImageGrab.grab(bbox=secondary_monitor(list_monitors()), all_screens=True)
+        else:
+            image = ImageGrab.grab(all_screens=screen == "all")
     except OSError as error:
         raise RuntimeError(f"Screenshot fehlgeschlagen (PC gesperrt oder keine aktive Sitzung?): {error}") from error
     if fmt == "JPEG":

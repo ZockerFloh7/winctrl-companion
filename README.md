@@ -87,6 +87,10 @@ Invoke-RestMethod `
 Der Block „Screenshot speichern“ (Kategorie „Bildschirm“) fotografiert den
 Bildschirm ohne externes Programm, also auch ohne Konsolenfenster.
 
+- Bildschirm: „Alle Monitore“, „Hauptmonitor“ oder „Zweiter Monitor“.
+  Der zweite Monitor ist der neben dem Hauptmonitor; bei mehr als zwei
+  Monitoren der linke der übrigen. Ist keiner angeschlossen, meldet die
+  Aktion einen Fehler.
 - Format nach Dateiendung: `.png`, `.jpg` oder `.bmp`
 - Umgebungsvariablen wie `%USERPROFILE%` werden ersetzt.
 - `{zeit}` im Dateinamen wird zu einem Zeitstempel, z. B.

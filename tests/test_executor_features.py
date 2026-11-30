@@ -433,6 +433,27 @@ class ScreenshotTests(unittest.TestCase):
         self.assertEqual(self.image.saved[0][1:], ('JPEG', 'RGB', {'quality': 90}))
         self.assertTrue(os.path.isfile(result))
 
+    def test_secondary_monitor(self):
+        monitors = [(False, (3840, 0, 5760, 1080)), (True, (0, 0, 1920, 1080)), (False, (-2560, -360, 0, 1080))]
+        target = os.path.join(self.dir, 'shot.png')
+        with patch('winctrl_extensions.list_monitors', return_value=monitors):
+            self.run_plan(block('winctrl_screenshot', target, SCREEN='secondary'))
+        self.grab.grab.assert_called_once_with(bbox=(-2560, -360, 0, 1080), all_screens=True)
+        self.assertTrue(os.path.isfile(target))
+
+    def test_secondary_monitor_missing(self):
+        target = os.path.join(self.dir, 'shot.png')
+        with patch('winctrl_extensions.list_monitors', return_value=[(True, (0, 0, 1920, 1080))]):
+            with self.assertRaisesRegex(RuntimeError, 'Kein zweiter Monitor'):
+                self.run_plan(block('winctrl_screenshot', target, SCREEN='secondary'))
+        self.grab.grab.assert_not_called()
+        self.assertEqual(os.listdir(self.dir), [])
+
+    def test_unknown_screen(self):
+        with self.assertRaisesRegex(ValueError, 'Bildschirmauswahl'):
+            self.run_plan(block('winctrl_screenshot', os.path.join(self.dir, 'shot.png'), SCREEN='third'))
+        self.grab.grab.assert_not_called()
+
     def test_overwrites_existing_file(self):
         target = os.path.join(self.dir, 'shot.png')
         with open(target, 'wb') as f:
