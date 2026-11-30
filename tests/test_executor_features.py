@@ -1,5 +1,7 @@
 """Tests run against the installed executor; no real desktop/system actions."""
 import ctypes
+import os
+import tempfile
 import sys
 import types
 import unittest
@@ -87,6 +89,19 @@ class ExecutorTests(unittest.TestCase):
             popen.return_value.pid = 123
             self.run_plan(block('winctrl_start_app', 'notepad.exe'))
             popen.assert_called_once_with(['notepad.exe'], shell=False)
+
+    def test_program_hidden(self):
+        with patch('executor.shutil.which', return_value=None), patch('executor.subprocess.Popen') as popen:
+            popen.return_value.pid = 456
+            self.run_plan(block('winctrl_start_app_hidden', 'powershell -NoProfile -File shot.ps1'))
+            args, kwargs = popen.call_args
+            self.assertEqual(args, ('powershell -NoProfile -File shot.ps1',))
+            self.assertEqual(kwargs['creationflags'], executor.subprocess.CREATE_NO_WINDOW)
+            self.assertEqual(kwargs['startupinfo'].wShowWindow, 0)
+            self.assertTrue(kwargs['startupinfo'].dwFlags & executor.subprocess.STARTF_USESHOWWINDOW)
+            for stream in ('stdin', 'stdout', 'stderr'):
+                self.assertEqual(kwargs[stream], executor.subprocess.DEVNULL)
+        self.assertIn(('INFO', 'Windows akzeptiert Prozessstart ohne Fenster; PID=456'), self.logs)
 
     def test_program_error(self):
         with patch('executor.shutil.which', return_value=None), patch('executor.os.path.isfile', return_value=False), patch('executor.subprocess.Popen', side_effect=FileNotFoundError('fehlt')):
@@ -323,6 +338,157 @@ class ExecutorTests(unittest.TestCase):
     def test_unknown_block(self):
         with self.assertRaises(ValueError):
             self.run_plan(block('winctrl_unknown'))
+
+
+
+REAL_REMEMBER_SCREENSHOT = ext.remember_screenshot
+
+
+class FakeImage:
+    """Stands in for a PIL image; save() writes a small marker file."""
+    def __init__(self, mode='RGBA'):
+        self.mode = mode
+        self.size = (3840, 1080)
+        self.saved = []
+
+    def convert(self, mode):
+        converted = FakeImage(mode)
+        converted.saved = self.saved
+        return converted
+
+    def save(self, path, format=None, **options):
+        self.saved.append((path, format, self.mode, options))
+        with open(path, 'wb') as f:
+            f.write(b'image')
+
+
+class ScreenshotTests(unittest.TestCase):
+    def setUp(self):
+        self.logs = []
+        self.image = FakeImage()
+        self.grab = types.ModuleType('PIL.ImageGrab')
+        self.grab.grab = Mock(return_value=self.image)
+        pil = types.ModuleType('PIL')
+        pil.ImageGrab = self.grab
+        self.modules = patch.dict(sys.modules, {'PIL': pil, 'PIL.ImageGrab': self.grab})
+        self.modules.start()
+        self.addCleanup(self.modules.stop)
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.dir = temp.name
+        remember = patch('winctrl_extensions.remember_screenshot')
+        self.remember = remember.start()
+        self.addCleanup(remember.stop)
+
+    def run_plan(self, b):
+        return executor.execute_plan(plan(b), {'action_timeout_minutes': 1},
+                                     lambda level, text: self.logs.append((level, text)))
+
+    def test_saves_png_and_returns_path(self):
+        target = os.path.join(self.dir, 'neu', 'ordner', 'shot.png')
+        result = self.run_plan(chain(block('winctrl_screenshot', target, SCREEN='all'),
+                                     inp(block('winctrl_return_value'), 'TEXT', block('winctrl_screenshot_path'))))
+        self.assertEqual(result, target)
+        self.grab.grab.assert_called_once_with(all_screens=True)
+        self.assertEqual(self.image.saved, [(target + '.tmp', 'PNG', 'RGBA', {})])
+        self.assertTrue(os.path.isfile(target))
+        self.assertFalse(os.path.exists(target + '.tmp'))
+        self.assertIn(('INFO', f'Screenshot gespeichert: {target} (3840x1080)'), self.logs)
+        self.remember.assert_called_once_with(target, (3840, 1080))
+
+    def test_remember_failure_only_warns(self):
+        self.remember.side_effect = OSError('schreibgeschützt')
+        target = os.path.join(self.dir, 'shot.png')
+        self.run_plan(block('winctrl_screenshot', target))
+        self.assertTrue(os.path.isfile(target))
+        self.assertIn(('WARNING', 'Screenshot gespeichert, aber /screenshot/last nicht aktualisiert: schreibgeschützt'), self.logs)
+
+    def test_remember_writes_pointer(self):
+        import json
+        import storage
+        with patch.object(storage, 'DATA', Path(self.dir)):
+            REAL_REMEMBER_SCREENSHOT(r'C:\Bilder\shot.png', (1920, 1080))
+        with open(os.path.join(self.dir, ext.LAST_SCREENSHOT_FILE), encoding='utf-8') as f:
+            record = json.load(f)
+        self.assertEqual({k: record[k] for k in ('path', 'width', 'height')},
+                         {'path': r'C:\Bilder\shot.png', 'width': 1920, 'height': 1080})
+        self.assertRegex(record['time'], r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$')
+
+    def test_replace_retries_while_target_is_open(self):
+        with patch('winctrl_extensions.os.replace', side_effect=[PermissionError('belegt'), PermissionError('belegt'), None]) as replace, \
+                patch('winctrl_extensions.time.sleep') as sleep:
+            ext.replace_with_retry('a.tmp', 'a.png')
+        self.assertEqual(replace.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
+        with patch('winctrl_extensions.os.replace', side_effect=PermissionError('belegt')), patch('winctrl_extensions.time.sleep'):
+            with self.assertRaises(PermissionError):
+                ext.replace_with_retry('a.tmp', 'a.png', attempts=3)
+
+    def test_primary_jpeg_and_placeholders(self):
+        with patch.dict(os.environ, {'WINCTRL_TEST_DIR': self.dir}), patch('winctrl_extensions.time.strftime', return_value='20261129-120000'):
+            result = self.run_plan(chain(block('winctrl_screenshot', r'%WINCTRL_TEST_DIR%\bild_{zeit}.JPG', SCREEN='primary'),
+                                         inp(block('winctrl_return_value'), 'TEXT', block('winctrl_screenshot_path'))))
+        self.assertEqual(result, os.path.join(self.dir, 'bild_20261129-120000.JPG'))
+        self.grab.grab.assert_called_once_with(all_screens=False)
+        self.assertEqual(self.image.saved[0][1:], ('JPEG', 'RGB', {'quality': 90}))
+        self.assertTrue(os.path.isfile(result))
+
+    def test_secondary_monitor(self):
+        monitors = [(False, (3840, 0, 5760, 1080)), (True, (0, 0, 1920, 1080)), (False, (-2560, -360, 0, 1080))]
+        target = os.path.join(self.dir, 'shot.png')
+        with patch('winctrl_extensions.list_monitors', return_value=monitors):
+            self.run_plan(block('winctrl_screenshot', target, SCREEN='secondary'))
+        self.grab.grab.assert_called_once_with(bbox=(-2560, -360, 0, 1080), all_screens=True)
+        self.assertTrue(os.path.isfile(target))
+
+    def test_secondary_monitor_missing(self):
+        target = os.path.join(self.dir, 'shot.png')
+        with patch('winctrl_extensions.list_monitors', return_value=[(True, (0, 0, 1920, 1080))]):
+            with self.assertRaisesRegex(RuntimeError, 'Kein zweiter Monitor'):
+                self.run_plan(block('winctrl_screenshot', target, SCREEN='secondary'))
+        self.grab.grab.assert_not_called()
+        self.assertEqual(os.listdir(self.dir), [])
+
+    def test_unknown_screen(self):
+        with self.assertRaisesRegex(ValueError, 'Bildschirmauswahl'):
+            self.run_plan(block('winctrl_screenshot', os.path.join(self.dir, 'shot.png'), SCREEN='third'))
+        self.grab.grab.assert_not_called()
+
+    def test_overwrites_existing_file(self):
+        target = os.path.join(self.dir, 'shot.png')
+        with open(target, 'wb') as f:
+            f.write(b'alt')
+        self.run_plan(block('winctrl_screenshot', target))
+        with open(target, 'rb') as f:
+            self.assertEqual(f.read(), b'image')
+
+    def test_path_before_screenshot_is_empty(self):
+        self.assertEqual(self.run_plan(inp(block('winctrl_return_value'), 'TEXT', block('winctrl_screenshot_path'))), '')
+
+    def test_rejects_bad_paths(self):
+        for value, message in (('', 'Dateipfad'), ('shot.png', 'vollständigen Pfad'),
+                               (os.path.join(self.dir, 'shot.gif'), r'\.png, \.jpg oder \.bmp')):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, message):
+                    self.run_plan(block('winctrl_screenshot', value))
+        self.grab.grab.assert_not_called()
+
+    def test_grab_failure(self):
+        self.grab.grab.side_effect = OSError('screen grab failed')
+        target = os.path.join(self.dir, 'shot.png')
+        with self.assertRaisesRegex(RuntimeError, 'PC gesperrt'):
+            self.run_plan(block('winctrl_screenshot', target))
+        self.assertEqual(os.listdir(self.dir), [])
+
+    def test_save_failure_removes_temp_file(self):
+        def broken_save(path, format=None, **options):
+            with open(path, 'wb') as f:
+                f.write(b'halb')
+            raise OSError('Datenträger voll')
+        self.image.save = broken_save
+        with self.assertRaisesRegex(OSError, 'Datenträger voll'):
+            self.run_plan(block('winctrl_screenshot', os.path.join(self.dir, 'shot.png')))
+        self.assertEqual(os.listdir(self.dir), [])
 
 
 if __name__ == '__main__':

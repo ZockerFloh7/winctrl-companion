@@ -17,6 +17,26 @@ MEDIA = dict(
 )
 
 
+def hidden_process_options():
+    """Popen options that start a program without any window.
+
+    CREATE_NO_WINDOW suppresses the console window of console programs
+    (cmd, PowerShell, screenshot tools, ...); SW_HIDE asks GUI programs to
+    start hidden. Standard handles go to NUL so the program cannot write into
+    the worker's result stream or wait for input that never comes.
+    """
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    startupinfo.wShowWindow = 0  # SW_HIDE
+    return dict(
+        creationflags=subprocess.CREATE_NO_WINDOW,
+        startupinfo=startupinfo,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
 class Runner:
     def __init__(self, action, settings, emit):
         self.action = action
@@ -164,11 +184,12 @@ class Runner:
             self.emit("INFO", "Rückgabewert gesetzt: " + repr(res))
         elif t == "winctrl_wait":
             self.wait(value)
-        elif t == "winctrl_start_app":
+        elif t in ("winctrl_start_app", "winctrl_start_app_hidden"):
+            hidden = t == "winctrl_start_app_hidden"
             command = os.path.expandvars(str(value).strip())
             if not command:
                 raise ValueError("Kein Programm angegeben")
-            self.emit("INFO", "Programmblock erreicht: " + repr(command))
+            self.emit("INFO", "Programmblock erreicht: " + repr(command) + (" (unsichtbar)" if hidden else ""))
             executable = shutil.which(command.strip('"'))
             if not executable and command.lower() == "notepad.exe":
                 candidate = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "System32", "notepad.exe")
@@ -176,10 +197,13 @@ class Runner:
                     executable = candidate
             self.emit("INFO", "Programmpfad: " + str(executable or "Windows-Kommandozeile"))
             try:
-                process = subprocess.Popen([executable] if executable else command, shell=False)
+                process = subprocess.Popen([executable] if executable else command, shell=False, **(hidden_process_options() if hidden else {}))
             except OSError as error:
                 raise RuntimeError("Programmstart abgelehnt: " + str(error)) from error
-            self.emit("INFO", "Windows akzeptiert Prozessstart; PID=" + str(process.pid) + " (kein Nachweis eines sichtbaren Fensters)")
+            if hidden:
+                self.emit("INFO", "Windows akzeptiert Prozessstart ohne Fenster; PID=" + str(process.pid))
+            else:
+                self.emit("INFO", "Windows akzeptiert Prozessstart; PID=" + str(process.pid) + " (kein Nachweis eines sichtbaren Fensters)")
         elif t == "winctrl_open_url":
             if not str(value).lower().startswith(("http://", "https://")):
                 raise ValueError("Nur HTTP/HTTPS erlaubt")
