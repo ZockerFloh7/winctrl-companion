@@ -12,7 +12,7 @@ Blockly zusammengestellt.
 - Lokale Weboberfläche mit Blockly-Editor
 - HTTP-Kommandoserver mit Token-Authentifizierung
 - Optionale IP-Whitelist
-- Programme starten und Webseiten öffnen
+- Programme starten (auf Wunsch unsichtbar ohne Konsolenfenster, z. B. für Skripte) und Webseiten öffnen
 - Tastatur-, Maus-, Fenster- und Medienaktionen
 - Aktionen testen, Logs anzeigen und Rückgabewerte senden
 - Aktionszeitlimit und manueller Abbruch des Aktions-Workers

@@ -88,6 +88,19 @@ class ExecutorTests(unittest.TestCase):
             self.run_plan(block('winctrl_start_app', 'notepad.exe'))
             popen.assert_called_once_with(['notepad.exe'], shell=False)
 
+    def test_program_hidden(self):
+        with patch('executor.shutil.which', return_value=None), patch('executor.subprocess.Popen') as popen:
+            popen.return_value.pid = 456
+            self.run_plan(block('winctrl_start_app_hidden', 'powershell -NoProfile -File shot.ps1'))
+            args, kwargs = popen.call_args
+            self.assertEqual(args, ('powershell -NoProfile -File shot.ps1',))
+            self.assertEqual(kwargs['creationflags'], executor.subprocess.CREATE_NO_WINDOW)
+            self.assertEqual(kwargs['startupinfo'].wShowWindow, 0)
+            self.assertTrue(kwargs['startupinfo'].dwFlags & executor.subprocess.STARTF_USESHOWWINDOW)
+            for stream in ('stdin', 'stdout', 'stderr'):
+                self.assertEqual(kwargs[stream], executor.subprocess.DEVNULL)
+        self.assertIn(('INFO', 'Windows akzeptiert Prozessstart ohne Fenster; PID=456'), self.logs)
+
     def test_program_error(self):
         with patch('executor.shutil.which', return_value=None), patch('executor.os.path.isfile', return_value=False), patch('executor.subprocess.Popen', side_effect=FileNotFoundError('fehlt')):
             with self.assertRaisesRegex(RuntimeError, 'Programmstart abgelehnt'):

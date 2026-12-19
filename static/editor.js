@@ -20,6 +20,7 @@ function action(type, label, value="", color=160, options=null) {
 
 definitions.push({type: "winctrl_when", message0: "Wenn Aktion gestartet wird", nextStatement: null, colour: 230});
 action("start_app", "Programm starten", "notepad.exe");
+action("start_app_hidden", "Programm unsichtbar starten (ohne Fenster)", "powershell -NoProfile -File C:\\Skripte\\screenshot.ps1");
 action("open_url", "Webseite öffnen", "https://example.com");
 action("focus_window", "Fenster fokussieren", "Editor");
 action("press_key", "Taste drücken", "enter", 20);
@@ -95,7 +96,7 @@ const toolbox = {
         cat("Schleifen", ["controls_repeat_ext", "controls_whileUntil"]),
         {kind: "category", name: "Variablen", custom: "VARIABLE"},
         cat("Werte", ["math_number", "math_arithmetic", "text"]),
-        cat("Programme", ["winctrl_start_app", "winctrl_open_url", "winctrl_focus_window"]),
+        cat("Programme", ["winctrl_start_app", "winctrl_start_app_hidden", "winctrl_open_url", "winctrl_focus_window"]),
         cat("Eingabe", ["winctrl_press_key", "winctrl_hotkey", "winctrl_type_text", "winctrl_paste_text"]),
         cat("Maus", ["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click", "winctrl_scroll"]),
         cat("Abfragen", ["winctrl_window_exists", "winctrl_file_exists", "winctrl_clipboard"]),
