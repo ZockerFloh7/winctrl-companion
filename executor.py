@@ -6,6 +6,8 @@ import subprocess
 import time
 import webbrowser
 
+import store_apps
+
 MEDIA = dict(
     play_pause="playpause",
     next="nexttrack",
@@ -211,6 +213,11 @@ class Runner:
                 self.emit("INFO", "Windows akzeptiert Prozessstart ohne Fenster; PID=" + str(process.pid))
             else:
                 self.emit("INFO", "Windows akzeptiert Prozessstart; PID=" + str(process.pid) + " (kein Nachweis eines sichtbaren Fensters)")
+        elif t == "winctrl_start_store_app":
+            app_id = str(value).strip()
+            self.emit("INFO", "Store-App wird gestartet: " + repr(app_id))
+            store_apps.launch(app_id)
+            self.emit("INFO", "Store-App-Start an Windows übergeben: " + repr(app_id))
         elif t == "winctrl_open_url":
             if not str(value).lower().startswith(("http://", "https://")):
                 raise ValueError("Nur HTTP/HTTPS erlaubt")

@@ -365,4 +365,35 @@ addBlocks("Abfragen",["winctrl_process_running"]);
 addBlocks("Medien",["winctrl_volume","winctrl_mute","winctrl_media_next","winctrl_media_previous"]);
 addBlocks("Schleifen",["winctrl_loop","controls_flow_statements"]);
 
-init();
+async function initStoreAppBlock() {
+    const definition = {
+        type: "winctrl_start_store_app",
+        message0: "Store-App starten %1",
+        args0: [{type: "field_input", name: "VALUE", text: ""}],
+        previousStatement: null,
+        nextStatement: null,
+        colour: 160,
+        tooltip: "Startet eine installierte Microsoft-Store-App aus dem Startmenü."
+    };
+    try {
+        const res = await api("/api/store-apps");
+        const apps = res.apps || [];
+        if (apps.length) {
+            const names = {};
+            for (const a of apps) names[a.name] = (names[a.name] || 0) + 1;
+            definition.args0 = [{type: "field_dropdown", name: "VALUE", options: apps.map(a =>
+                [names[a.name] > 1 ? `${a.name} (${a.id.split("!")[0]})` : a.name, a.id])}];
+        } else if (res.error) {
+            definition.tooltip = "Store-Apps konnten nicht geladen werden: " + res.error + " — AppID eintragen.";
+            definition.args0 = [{type: "field_input", name: "VALUE", text: "4DF9E0F8.Netflix_mcm4njqhnhss8!Netflix.App"}];
+        }
+    } catch (e) {
+        definition.tooltip = "Store-Apps konnten nicht geladen werden: " + e.message + " — AppID eintragen.";
+        definition.args0 = [{type: "field_input", name: "VALUE", text: "4DF9E0F8.Netflix_mcm4njqhnhss8!Netflix.App"}];
+    }
+    definitions.push(definition);
+    const category = toolbox.contents.find(c => c.name === "Programme");
+    if (category) category.contents.push({kind: "block", type: definition.type});
+}
+
+initStoreAppBlock().finally(init);
