@@ -93,6 +93,17 @@ class ExecutorTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'Programmstart abgelehnt'):
                 self.run_plan(block('winctrl_start_app', 'missing.exe'))
 
+    def test_start_store_app(self):
+        with patch('executor.subprocess.Popen') as popen:
+            self.run_plan(block('winctrl_start_store_app', '4DF9E0F8.Netflix_mcm4njqhnhss8!Netflix.App'))
+            popen.assert_called_once_with(
+                ['explorer.exe', 'shell:appsFolder\\4DF9E0F8.Netflix_mcm4njqhnhss8!Netflix.App']
+            )
+
+    def test_start_store_app_invalid(self):
+        with self.assertRaisesRegex(ValueError, 'Store-App'):
+            self.run_plan(block('winctrl_start_store_app', 'calc.exe'))
+
     def test_url(self):
         with patch('executor.webbrowser.open', return_value=True) as browser:
             self.run_plan(block('winctrl_open_url', 'https://example.invalid'))
