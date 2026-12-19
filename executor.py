@@ -176,7 +176,7 @@ class Runner:
             if not command:
                 raise ValueError("Kein Programm angegeben")
             self.emit("INFO", "Programmblock erreicht: " + repr(command))
-            executable = shutil.which(command.strip('\"'))
+            executable = shutil.which(command.strip('"'))
             if not executable and command.lower() == "notepad.exe":
                 candidate = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "System32", "notepad.exe")
                 if os.path.isfile(candidate):
