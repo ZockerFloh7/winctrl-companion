@@ -49,16 +49,144 @@ def audio(value=None, mute=None):
         comtypes.CoUninitialize()
 
 
+SCREENSHOT_FORMATS = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".bmp": "BMP"}
+SCREENSHOT_CONTENT_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".bmp": "image/bmp"}
+# Pointer to the newest screenshot in the data folder; read by GET /screenshot/last.
+LAST_SCREENSHOT_FILE = "last_screenshot.json"
+
+
+def replace_with_retry(source, target, attempts=20, delay=0.05):
+    """os.replace, retried while another process (e.g. the HTTP server or a
+    network share reader) still has the target open, which Windows refuses."""
+    for attempt in range(attempts):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(delay)
+
+
+def remember_screenshot(target, size):
+    import json
+    from datetime import datetime
+    import storage as store
+    record = {"path": str(target), "time": datetime.now().astimezone().isoformat(timespec="seconds"),
+              "width": size[0], "height": size[1]}
+    final = store.DATA / LAST_SCREENSHOT_FILE
+    temp = final.with_suffix(".tmp")
+    temp.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+    replace_with_retry(temp, final)
+
+
+def list_monitors():
+    """All monitors as (is_primary, (left, top, right, bottom)) in physical pixels."""
+    import ctypes
+    from ctypes import wintypes
+    # Own WinDLL instance, so the argtypes below do not leak into other users of ctypes.windll.
+    user32 = ctypes.WinDLL("user32")
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                    ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+
+    monitor_enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMONITOR, wintypes.HDC,
+                                           ctypes.POINTER(wintypes.RECT), wintypes.LPARAM)
+    user32.EnumDisplayMonitors.argtypes = [wintypes.HDC, ctypes.POINTER(wintypes.RECT), monitor_enum_proc, wintypes.LPARAM]
+    user32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(MONITORINFO)]
+    found = []
+
+    def collect(handle, _hdc, _rect, _data):
+        info = MONITORINFO()
+        info.cbSize = ctypes.sizeof(MONITORINFO)
+        if user32.GetMonitorInfoW(handle, ctypes.byref(info)):
+            r = info.rcMonitor
+            found.append((bool(info.dwFlags & 1), (r.left, r.top, r.right, r.bottom)))  # 1 = MONITORINFOF_PRIMARY
+        return True
+
+    # Pillow captures per-monitor DPI aware; the same context here gives the
+    # monitor rectangles in the pixel coordinates of the captured image.
+    set_context = getattr(user32, "SetThreadDpiAwarenessContext", None)
+    previous = None
+    if set_context:
+        set_context.restype = ctypes.c_void_p
+        set_context.argtypes = [ctypes.c_void_p]
+        previous = set_context(-3)  # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE
+    try:
+        if not user32.EnumDisplayMonitors(None, None, monitor_enum_proc(collect), 0):
+            raise RuntimeError("Monitore konnten nicht ermittelt werden.")
+    finally:
+        if previous:
+            set_context(previous)
+    return found
+
+
+def secondary_monitor(monitors):
+    """Rectangle of the second monitor: the leftmost one that is not the primary."""
+    others = sorted(rect for primary, rect in monitors if not primary)
+    if not others:
+        raise RuntimeError("Kein zweiter Monitor gefunden.")
+    return others[0]
+
+
+def screenshot(path, screen="all"):
+    """Capture the screen into an image file; returns (absolute path, (width, height)).
+
+    screen: "all" (all monitors), "primary" or "secondary" (see secondary_monitor).
+    "{zeit}" in the path becomes a timestamp. The file is written under a
+    temporary name first and then renamed, so a reader polling the file never
+    sees a half-written image.
+    """
+    from PIL import ImageGrab
+    raw = str(path).strip()
+    if not raw:
+        raise ValueError("Bitte einen Dateipfad für den Screenshot angeben.")
+    target = os.path.expandvars(raw.replace("{zeit}", time.strftime("%Y%m%d-%H%M%S")))
+    if not os.path.isabs(target):
+        raise ValueError(f"Bitte einen vollständigen Pfad angeben, zum Beispiel C:\\Screenshots\\bild.png: {target}")
+    fmt = SCREENSHOT_FORMATS.get(os.path.splitext(target)[1].lower())
+    if not fmt:
+        raise ValueError("Der Screenshot-Pfad muss auf .png, .jpg oder .bmp enden.")
+    if screen not in ("all", "primary", "secondary"):
+        raise ValueError("Unbekannte Bildschirmauswahl.")
+    try:
+        if screen == "secondary":
+            image = ImageGrab.grab(bbox=secondary_monitor(list_monitors()), all_screens=True)
+        else:
+            image = ImageGrab.grab(all_screens=screen == "all")
+    except OSError as error:
+        raise RuntimeError(f"Screenshot fehlgeschlagen (PC gesperrt oder keine aktive Sitzung?): {error}") from error
+    if fmt == "JPEG":
+        image = image.convert("RGB")
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    temp = target + ".tmp"
+    try:
+        image.save(temp, format=fmt, **({"quality": 90} if fmt == "JPEG" else {}))
+        replace_with_retry(temp, target)
+    except BaseException:
+        try:
+            os.remove(temp)
+        except OSError:
+            pass
+        raise
+    return target, image.size
+
+
 def extend_runner(Base):
     class ExtendedRunner(Base):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self.loop_depth = 0
+            self.last_screenshot = ""
 
         def value(self, b):
             if b and b.get("type") == "winctrl_process_running":
                 self.check()
                 return process_running(self.field(b, "VALUE"))
+            if b and b.get("type") == "winctrl_screenshot_path":
+                self.check()
+                return self.last_screenshot
             return super().value(b)
 
         def sequence(self, b):
@@ -154,6 +282,14 @@ def extend_runner(Base):
                     if window.isMinimized:
                         window.restore()
                     window.activate()
+            elif t == "winctrl_screenshot":
+                target, (width, height) = screenshot(value, self.field(b, "SCREEN", "all"))
+                self.last_screenshot = target
+                self.emit("INFO", f"Screenshot gespeichert: {target} ({width}x{height})")
+                try:
+                    remember_screenshot(target, (width, height))
+                except Exception as error:
+                    self.emit("WARNING", f"Screenshot gespeichert, aber /screenshot/last nicht aktualisiert: {error}")
             elif t == "winctrl_double_click":
                 import pyautogui
                 pyautogui.doubleClick(interval=0.1)
