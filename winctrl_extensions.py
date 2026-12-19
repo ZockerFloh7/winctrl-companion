@@ -64,7 +64,7 @@ def extend_runner(Base):
         def sequence(self, b):
             while b:
                 self.check()
-                if not b.get("disabled", False):
+                if not self.disabled(b):
                     try:
                         self.statement(b)
                     except LoopFlow:

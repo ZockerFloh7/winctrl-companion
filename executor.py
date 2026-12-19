@@ -51,6 +51,13 @@ class Runner:
         return b.get("fields", {}).get(key, default)
 
     @staticmethod
+    def disabled(b):
+        if b.get("disabled", False):
+            return True
+        reasons = b.get("disabledReasons")
+        return isinstance(reasons, list) and "MANUALLY_DISABLED" in reasons
+
+    @staticmethod
     def child(b, key):
         x = b.get("inputs", {}).get(key, {})
         return x.get("block") or x.get("shadow")
@@ -114,7 +121,7 @@ class Runner:
     def sequence(self, b):
         while b:
             self.check()
-            if not b.get("disabled", False):
+            if not self.disabled(b):
                 self.statement(b)
             b = b.get("next", {}).get("block")
 

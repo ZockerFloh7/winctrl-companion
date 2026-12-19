@@ -280,6 +280,22 @@ class ExecutorTests(unittest.TestCase):
         b = block('winctrl_return', 'bad'); b['disabled'] = True
         self.assertEqual(self.run_plan(b), '')
 
+    def test_disabled_reason_skips_block(self):
+        # Blockly serializes a disabled block as disabledReasons, not disabled.
+        start = block('winctrl_when')
+        skipped = block('winctrl_return', 'bad')
+        skipped['disabledReasons'] = ['MANUALLY_DISABLED']
+        keep = block('winctrl_return', 'good')
+        self.assertEqual(self.run_plan(chain(start, skipped, keep)), 'good')
+        self.assertNotIn('bad', str(self.logs))
+
+    def test_disabled_reason_on_child_block(self):
+        loop = inp(block('controls_repeat_ext'), 'TIMES', block('math_number', NUM=1))
+        skipped = block('winctrl_return', 'bad')
+        skipped['disabledReasons'] = ['MANUALLY_DISABLED']
+        inp(loop, 'DO', skipped)
+        self.assertEqual(self.run_plan(loop), '')
+
     def test_reject_disconnected(self):
         a = plan(block('winctrl_when'))
         a['blockly']['blocks']['blocks'].append(block('winctrl_log', 'extra'))
