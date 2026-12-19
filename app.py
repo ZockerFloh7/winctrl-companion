@@ -20,6 +20,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 from waitress import create_server
 
 import storage as store
+import store_apps
 import autostart
 from executor import execute_plan
 import network_policy
@@ -149,6 +150,15 @@ def editor(action_id):
 @app.get("/api/actions")
 def actions():
     return jsonify(store.actions())
+
+
+@app.get("/api/store-apps")
+def store_app_list():
+    try:
+        return jsonify(apps=store_apps.list_apps())
+    except Exception as e:
+        logging.warning("Store-Apps konnten nicht geladen werden: %s", e)
+        return jsonify(apps=[], error=str(e))
 
 
 @app.post("/api/actions")
