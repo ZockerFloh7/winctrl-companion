@@ -1,0 +1,75 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build WinCtrl.exe
+        shell: pwsh
+        run: ./build-exe.ps1
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        shell: pwsh
+        run: ./build-installer.ps1 -SkipExeBuild
+
+      - name: Name the download files
+        shell: pwsh
+        run: |
+          $line = Select-String -Path 'version.py' -Pattern '^__version__\s*=\s*"([^"]+)"' | Select-Object -First 1
+          if (-not $line) { throw 'Version in version.py nicht gefunden.' }
+          $version = $line.Matches[0].Groups[1].Value
+          "VERSION=$version" >> $env:GITHUB_ENV
+          if (!(Test-Path 'dist\WinCtrl.exe' -PathType Leaf)) { throw 'dist\WinCtrl.exe fehlt.' }
+          Copy-Item 'dist\WinCtrl.exe' "dist\WinCtrl-$version-windows-x64.exe"
+
+      - name: Keep the files as build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinCtrl-${{ env.VERSION }}
+          path: |
+            dist/WinCtrl-${{ env.VERSION }}-windows-x64.exe
+            dist/WinCtrl-Setup-${{ env.VERSION }}.exe
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: WinCtrl Companion ${{ env.VERSION }}
+          body: |
+            WinCtrl Companion ${{ env.VERSION }} für Windows x64.
+
+            Neu in dieser Version:
+            - Neuer Blockly-Block „Store-App starten“ mit Auswahl aus den installierten Startmenü-Apps
+            - Block „Programm starten“ kann das Programm unsichtbar starten (ohne Konsolenfenster)
+            - Screenshot-Block für alle Monitore, den Hauptmonitor oder den zweiten Monitor
+            - Installationsprogramm mit Auswahl „für alle Benutzer“ oder „nur für mich“
+            - Version wird in der Weboberfläche angezeigt
+            - Deaktivierte Blockly-Blöcke werden übersprungen
+
+            Dateien:
+            - `WinCtrl-Setup-${{ env.VERSION }}.exe`: Installationsprogramm (empfohlen)
+            - `WinCtrl-${{ env.VERSION }}-windows-x64.exe`: einzelne Anwendung ohne Installation
+
+            Das Setup ist nicht signiert. Windows SmartScreen kann beim ersten Start warnen.
+          files: |
+            dist/WinCtrl-${{ env.VERSION }}-windows-x64.exe
+            dist/WinCtrl-Setup-${{ env.VERSION }}.exe
