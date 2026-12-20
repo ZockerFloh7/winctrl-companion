@@ -40,14 +40,12 @@ async function loadActions() {
             hotkey.placeholder = "ctrl+alt+h";
             hotkey.title = "Globales Tastenkürzel (leer = aus), z.B. ctrl+alt+h";
             hotkey.setAttribute("aria-label", "Hotkey");
-            hotkey.style.width = "120px";
 
             const timeout = document.createElement("input");
             timeout.type = "text";
             timeout.inputMode = "numeric";
-            timeout.placeholder = "Zeitlimit (Min.)";
+            timeout.placeholder = "Standard";
             timeout.value = (a.timeout_minutes !== null && a.timeout_minutes !== undefined) ? a.timeout_minutes : "";
-            timeout.style.width = "110px";
             timeout.title = "Zeitlimit in ganzen Minuten (leer = Standard)";
             timeout.setAttribute("aria-label", "Zeitlimit in Minuten");
             filterDigitsOnly(timeout);
@@ -86,7 +84,9 @@ async function loadActions() {
             };
 
             const controls = document.createElement("td");
-            controls.className = "action-buttons";
+            const controlsBox = document.createElement("div");
+            controlsBox.className = "action-buttons";
+            controls.append(controlsBox);
 
             const readRow = () => ({
                 name: name.value, trigger: trigger.value, hotkey: hotkey.value,
@@ -129,9 +129,9 @@ async function loadActions() {
                 }
             });
             save.title = "Änderungen speichern (Enter)";
-            controls.append(save);
+            controlsBox.append(save);
 
-            controls.append(button("Bearbeiten", () => {
+            controlsBox.append(button("Bearbeiten", () => {
                 if (row.classList.contains("dirty") && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
                 location.href = `/editor/${a.id}`;
             }, "primary"));
@@ -157,10 +157,10 @@ async function loadActions() {
                 }
             });
             testBtn.title = "Testlauf nutzt den gespeicherten Stand. Ungespeicherte Änderungen zuerst speichern.";
-            controls.append(testBtn);
+            controlsBox.append(testBtn);
 
-            controls.append(button("Export", () => location.href = `/api/actions/${a.id}/export`));
-            controls.append(button("Löschen", () => deleteAction(a.id, row), "danger"));
+            controlsBox.append(button("Export", () => location.href = `/api/actions/${a.id}/export`));
+            controlsBox.append(button("Löschen", () => deleteAction(a.id, row), "danger"));
 
             row.append(controls);
             for (const el of [name, trigger, hotkey, timeout]) el.addEventListener("input", checkDirty);
