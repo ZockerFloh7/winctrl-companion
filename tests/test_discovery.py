@@ -68,7 +68,7 @@ class DiscoveryTests(unittest.TestCase):
         data = probe(self.port, json.dumps({"service": "winctrl", "discover": 1}).encode())
         self.assertEqual(json.loads(data.decode("utf-8"))["port"], 18085)
         discovery.apply({"host": "127.0.0.1", "port": 18085}, self.port)
-        with self.assertRaises((socket.timeout, ConnectionRefusedError)):
+        with self.assertRaises((socket.timeout, ConnectionRefusedError, ConnectionResetError)):
             probe(self.port, json.dumps({"service": "winctrl", "discover": 1}).encode(), timeout=0.5)
 
     def test_apply_follows_changed_port(self):
