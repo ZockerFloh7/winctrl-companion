@@ -7,6 +7,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
+import discovery
 import network_policy
 import storage as store
 from winctrl_extensions import LAST_SCREENSHOT_FILE, SCREENSHOT_CONTENT_TYPES, SCREENSHOT_LAST_PATH
@@ -226,3 +227,4 @@ def apply(config):
         store.write("settings.json", config)
         logging.getLogger().setLevel(config["log_level"])
         logging.info("Kommandoserver aktiv: %s:%s", config["host"], config["port"])
+        discovery.apply(config)

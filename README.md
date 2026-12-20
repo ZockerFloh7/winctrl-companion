@@ -76,8 +76,30 @@ In den Einstellungen des Companions werden Bind-Adresse, Port, Token und
 optional die IP-Whitelist konfiguriert.
 
 Der Standardport des Kommandoservers ist `8085`.
-Im ioBroker-Adapter müssen die Windows-IP-Adresse, der konfigurierte Port
-und derselbe Token eingetragen werden.
+Im ioBroker-Adapter können PCs gesucht oder manuell eingetragen werden.
+Bei der manuellen Eingabe braucht der Adapter die Windows-IP-Adresse, den
+konfigurierten Port und denselben Token.
+
+### PCs im Netzwerk suchen
+
+Der Companion antwortet auf eine UDP-Suche auf Port `8085`, solange die
+Bind-Adresse des Kommandoservers `0.0.0.0` ist. Die Antwort enthält nur
+den Computernamen, den Kommandoserver-Port und die Companion-Version.
+Der Token wird nie gesendet.
+
+Im ioBroker-Adapter im Tab „Geräte“ auf **PCs suchen** klicken. Danach den
+gefundenen PC auswählen und den Token eingeben.
+
+Voraussetzungen:
+
+- Der PC ist im selben Netzwerk wie der ioBroker-Host.
+- Die Windows-Firewall erlaubt eingehend UDP auf Port `8085`.
+  Windows kann beim ersten Start danach fragen.
+- Läuft ioBroker in einem Docker-Container, braucht der Container
+  Host-Netzwerk oder eine Weiterleitung der UDP-Broadcasts.
+
+Bei einer Bind-Adresse `127.0.0.1` ist der Kommandoserver nur lokal
+erreichbar. Dann ist keine Suche möglich; der PC wird manuell eingetragen.
 
 Beispiel einer authentifizierten Verbindungsprüfung in PowerShell:
 

@@ -15,6 +15,7 @@ import api_runs
 import api_settings
 import api_wizard
 import command_server
+import discovery
 import job_runtime
 import log_buffer
 import storage as store
@@ -171,6 +172,7 @@ def main():
                     proc.kill()
                 except Exception:
                     pass
+        discovery.stop()
         srv = command_server.server
         if srv:
             srv.shutdown()
