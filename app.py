@@ -24,6 +24,7 @@ import store_apps
 import autostart
 import wizards
 import vision
+import scheduler
 from executor import execute_plan
 import network_policy
 from version import __version__
@@ -144,6 +145,7 @@ def validate(a, others):
             a["timeout_minutes"] = max(1, min(120, val))
         except Exception:
             a["timeout_minutes"] = 1
+    a["schedule"] = scheduler.normalize(a.get("schedule"))
 
 
 @app.get("/")
@@ -266,6 +268,7 @@ def create():
             trigger=d.get("trigger", ""),
             enabled=False,
             timeout_minutes=to_min,
+            schedule=d.get("schedule"),
             blockly=d.get("blockly", {"blocks": {"languageVersion": 0, "blocks": [{"type": "winctrl_when", "x": 50, "y": 50}]}}),
         )
         validate(a, all_actions)
@@ -281,7 +284,7 @@ def update(action_id):
     with store.LOCK:
         a = find(action_id)
         all_actions = store.actions()
-        for k in ("name", "trigger", "enabled", "blockly", "category"):
+        for k in ("name", "trigger", "enabled", "blockly", "category", "schedule"):
             if k in d:
                 a[k] = d[k]
         if "timeout_minutes" in d:
@@ -339,6 +342,7 @@ def import_action():
             trigger=imp_trigger,
             enabled=False,
             timeout_minutes=to_min,
+            schedule=d.get("schedule"),
             blockly=d.get("blockly", d),
         )
         validate(a, all_actions)
@@ -846,12 +850,57 @@ def open_browser_on_start(argv=None):
     return "--autostart" not in args
 
 
+scheduler_last_runs = {}
+
+
+def run_action_background(action, source):
+    """Start an action in a worker process unless another action is running."""
+    global active_process, active_job_id
+    with active_process_lock:
+        if active_job_id is not None:
+            logging.warning("Aktion %s (%s) übersprungen: eine andere Aktion läuft bereits", action.get("name"), source)
+            return None
+        jid = new_job(action, source)
+        active_job_id = jid
+    threading.Thread(target=run_worker_process, args=(jid, action, store.settings(), source), daemon=True).start()
+    return jid
+
+
+def scheduler_tick(now=None):
+    """Start all actions that are due at now; returns the started job IDs."""
+    now = now or datetime.now()
+    stamp = now.strftime("%Y-%m-%d %H:%M")
+    started = []
+    for action in scheduler.due_actions(store.actions(), now, scheduler_last_runs):
+        jid = run_action_background(action, "SCHEDULE")
+        if jid:
+            scheduler_last_runs[action["id"]] = stamp
+            logging.info("Zeitplan startet Aktion: %s", action.get("name"))
+            started.append(jid)
+    if len(scheduler_last_runs) > 500:
+        known = {action["id"] for action in store.actions()}
+        for key in list(scheduler_last_runs):
+            if key not in known:
+                del scheduler_last_runs[key]
+    return started
+
+
+def scheduler_loop():
+    while True:
+        try:
+            scheduler_tick()
+        except Exception:
+            logging.exception("Zeitplan-Prüfung fehlgeschlagen")
+        time.sleep(10)
+
+
 def main():
     import pystray
     from PIL import Image, ImageDraw
 
     admin = create_server(app, host="127.0.0.1", port=5050, threads=6)
     threading.Thread(target=admin.run, daemon=True).start()
+    threading.Thread(target=scheduler_loop, daemon=True).start()
     try:
         apply(store.settings())
     except Exception:

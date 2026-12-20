@@ -33,6 +33,26 @@ async function loadActions() {
             trigger.value = a.trigger;
             trigger.placeholder = "/netflix";
 
+            const schedule = document.createElement("div");
+            schedule.className = "schedule-controls";
+            const scheduleTime = document.createElement("input");
+            scheduleTime.type = "time";
+            scheduleTime.value = (a.schedule && a.schedule.time) || "";
+            scheduleTime.title = "Uhrzeit für automatischen Start (leer = aus)";
+            schedule.append(scheduleTime);
+            const scheduleDays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((label, index) => {
+                const wrap = document.createElement("label");
+                wrap.style.cssText = "display:inline-flex;align-items:center;gap:2px;margin:0;font-size:12px";
+                wrap.title = label + " (kein Tag gewählt = täglich)";
+                const cb = document.createElement("input");
+                cb.type = "checkbox";
+                cb.style.cssText = "width:auto;height:auto";
+                cb.checked = !!(a.schedule && (a.schedule.days || []).includes(index));
+                wrap.append(cb, document.createTextNode(label));
+                schedule.append(wrap);
+                return cb;
+            });
+
             const timeout = document.createElement("input");
             timeout.type = "text";
             timeout.inputMode = "numeric";
@@ -49,7 +69,7 @@ async function loadActions() {
             badge.className = "badge";
             statusRow(row, badge, a.enabled);
 
-            for (const el of [check, name, trigger, timeout, badge, meta]) {
+            for (const el of [check, name, trigger, schedule, timeout, badge, meta]) {
                 const td = document.createElement("td");
                 td.append(el);
                 row.append(td);
@@ -83,13 +103,19 @@ async function loadActions() {
                     if (!trigVal.startsWith("/")) trigVal = "/" + trigVal;
                     const rawTo = timeout.value.trim();
                     const timeoutVal = rawTo === "" ? null : parseInt(rawTo, 10);
+                    const scheduleVal = {
+                        time: scheduleTime.value.trim(),
+                        days: scheduleDays.map((cb, index) => cb.checked ? index : -1).filter(index => index >= 0)
+                    };
                     await api(`/api/actions/${a.id}`, jsonRequest("PUT", {
                         name: name.value.trim(),
                         trigger: trigVal,
                         timeout_minutes: timeoutVal,
-                        category: category.value
+                        category: category.value,
+                        schedule: scheduleVal
                     }));
                     trigger.value = trigVal;
+                    a.schedule = scheduleVal;
                     n.update("Gespeichert.", "success");
                 } catch (e) {
                     n.update(e.message, "error");
