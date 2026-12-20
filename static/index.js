@@ -167,9 +167,47 @@ async function loadActions() {
     }
 }
 
-async function createAction(e, formEl) {
+let actionDefaultTimeout = 1;
+
+async function loadDefaults() {
+    try {
+        const d = await api("/api/settings");
+        const minutes = d && d.settings && Number(d.settings.action_timeout_minutes);
+        if (minutes > 0) actionDefaultTimeout = minutes;
+    } catch (e) { /* keep default 1 */ }
+}
+
+function openNewAction() {
+    const dialog = document.getElementById("newActionDialog");
+    if (!dialog) return;
+    const slot = document.getElementById("newCategorySlot");
+    if (slot && !slot.firstChild && window.createCategorySelect) {
+        const category = window.createCategorySelect("");
+        category.id = "newCategory";
+        slot.append(category);
+    }
+    document.getElementById("newName").value = "";
+    document.getElementById("newTrigger").value = "";
+    const category = document.getElementById("newCategory");
+    if (category) {
+        category.value = "";
+        category.dispatchEvent(new Event("change"));
+    }
+    document.getElementById("newTimeout").value = String(actionDefaultTimeout);
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+    document.getElementById("newName").focus();
+}
+
+function closeNewAction() {
+    const dialog = document.getElementById("newActionDialog");
+    if (!dialog) return;
+    if (typeof dialog.close === "function") dialog.close();
+    else dialog.removeAttribute("open");
+}
+
+async function createAction(e, btn, editAfter = false) {
     if (e) e.preventDefault();
-    const btn = formEl ? formEl.querySelector("button[type=submit]") : null;
     if (btn) btn.disabled = true;
 
     try {
@@ -183,19 +221,21 @@ async function createAction(e, formEl) {
         const timeoutVal = rawTo === "" ? null : parseInt(rawTo, 10);
 
         if (!nameVal) throw Error("Aktionsname darf nicht leer sein.");
-        if (!trigVal) throw Error("Trigger darf nicht leer sein (z.B. /netflix).");
+        if (!trigVal) throw Error("Aufrufparameter darf nicht leer sein (z.B. /netflix).");
         if (!trigVal.startsWith("/")) trigVal = "/" + trigVal;
 
-        await api("/api/actions", jsonRequest("POST", {
+        const created = await api("/api/actions", jsonRequest("POST", {
             name: nameVal,
             trigger: trigVal,
             category: document.getElementById("newCategory").value.trim(),
             timeout_minutes: timeoutVal
         }));
 
-        nameInput.value = "";
-        trigInput.value = "";
-        timeoutInput.value = "";
+        closeNewAction();
+        if (editAfter) {
+            if (created && created.id) location.href = `/editor/${created.id}`;
+            return;
+        }
 
         await loadActions();
         notify("Aktion erfolgreich angelegt (deaktiviert).", {kind: "success"});
@@ -258,9 +298,13 @@ document.getElementById("importFile").onchange = async e => {
 };
 
 filterDigitsOnly(document.getElementById("newTimeout"));
+const newActionDialog = document.getElementById("newActionDialog");
+if (newActionDialog) newActionDialog.addEventListener("click", e => {
+    if (e.target === newActionDialog) closeNewAction();
+});
 window.addEventListener("beforeunload", e => {
     if (document.querySelector("tr.dirty")) { e.preventDefault(); e.returnValue = ""; }
 });
-window.addEventListener("DOMContentLoaded", () => { loadActions(); });
+window.addEventListener("DOMContentLoaded", () => { loadDefaults(); loadActions(); });
 loadLogs();
 setInterval(loadLogs, 2000);

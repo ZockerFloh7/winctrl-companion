@@ -78,12 +78,10 @@ window.createCategorySelect = function(value='') {
     });
 
     if(page==='/') {
-        const form=document.querySelector('form.toolbar');
-        const category=createCategorySelect();category.id='newCategory';form.insertBefore(category,form.querySelector('button'));
-        const filters=make('div',undefined,'toolbar');
+        const bar=document.getElementById('actionsToolbar');
         const search=make('input');search.type='search';search.placeholder='Aktionen suchen …';search.setAttribute('aria-label','Aktionen durchsuchen');
         const color=createCategorySelect();color.options[0].textContent='Alle Farben';color.setAttribute('aria-label','Nach Farbe filtern');
-        filters.append(search,color);document.querySelector('table').parentElement.before(filters);
+        if(bar)bar.prepend(search,color);
         function apply() {
             const query=search.value.toLocaleLowerCase();
             for(const row of document.querySelectorAll('#actions tr')) {
@@ -110,7 +108,7 @@ window.createCategorySelect = function(value='') {
         section.append(refresh,clients);
         const cards=[...main.querySelectorAll(':scope > section.card')];
         const byTitle=text=>cards.find(c=>c.querySelector('h2')?.textContent.includes(text));
-        for(const card of [byTitle('Kommandoserver'),byTitle('Autostart'),section,byTitle('Darstellung'),byTitle('Zentrales Log')])if(card)main.append(card);
+        for(const card of [byTitle('Darstellung'),byTitle('Kommandoserver'),byTitle('Autostart'),section,byTitle('Zentrales Log')])if(card)main.append(card);
         async function load() {
             const d=await api('/api/settings');enabled.checked=!!d.settings.ip_whitelist_enabled;entries.value=(d.settings.ip_whitelist||[]).join('\n');
         }

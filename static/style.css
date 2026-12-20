@@ -102,4 +102,10 @@ h3{font-size:16px;margin:20px 0 4px}
 @media(max-width:1150px){.page-actions .col-actions{width:280px}.page-actions .action-buttons{flex-wrap:wrap}}
 @media(max-width:900px){.page-actions table{table-layout:auto;min-width:1100px}.page-actions .action-buttons{flex-wrap:nowrap}}
 .security-note{margin:6px 0 12px;font-size:13px}
+dialog.modal{background:var(--card-bg);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:20px;width:min(460px,calc(100vw - 32px));box-shadow:0 12px 40px #0005}
+dialog.modal::backdrop{background:rgba(0,0,0,.55)}
+dialog.modal h2{margin:0 0 4px;font-size:19px}
+dialog.modal label{font-weight:500}
+dialog.modal input:not([type=checkbox]),dialog.modal select{width:100%}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 @media(max-width:700px){.wizard-bar{left:12px;right:12px;top:auto;bottom:12px;width:auto;max-height:60vh}}
