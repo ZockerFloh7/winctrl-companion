@@ -360,6 +360,35 @@ class ExecutorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Fenster nicht gefunden: Editor'):
             self.run_plan(block('winctrl_close_window', 'Editor'))
 
+    def test_move_window(self):
+        self.run_plan(block('winctrl_move_window', 'Editor', POS='100,200'))
+        self.window.moveTo.assert_called_once_with(100, 200)
+
+    def test_move_window_missing(self):
+        self.gui.getWindowsWithTitle.return_value = []
+        with self.assertRaisesRegex(ValueError, 'Fenster nicht gefunden: Editor'):
+            self.run_plan(block('winctrl_move_window', 'Editor', POS='100,200'))
+
+    def test_resize_window(self):
+        self.run_plan(block('winctrl_resize_window', 'Editor', SIZE='800,600'))
+        self.window.resizeTo.assert_called_once_with(800, 600)
+
+    def test_resize_window_invalid_size(self):
+        with self.assertRaises(ValueError):
+            self.run_plan(block('winctrl_resize_window', 'Editor', SIZE='800'))
+        self.window.resizeTo.assert_not_called()
+
+    def test_window_bounds_value(self):
+        self.window.left, self.window.top, self.window.width, self.window.height = 10, 20, 800, 600
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        self.assertEqual(r.value(block('winctrl_window_bounds', 'Editor')), '10,20,800,600')
+
+    def test_window_bounds_missing(self):
+        self.gui.getWindowsWithTitle.return_value = []
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        with self.assertRaisesRegex(ValueError, 'Fenster nicht gefunden: Editor'):
+            r.value(block('winctrl_window_bounds', 'Editor'))
+
     def test_wait_window_found(self):
         self.run_plan(block('winctrl_wait_window', 'Editor', SECONDS=10))
 

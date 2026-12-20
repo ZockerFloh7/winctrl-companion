@@ -200,6 +200,14 @@ def extend_runner(Base):
             if b and b.get("type") == "winctrl_screenshot_path":
                 self.check()
                 return self.last_screenshot
+            if b and b.get("type") == "winctrl_window_bounds":
+                self.check()
+                title = self.field(b, "VALUE")
+                found = windows(title)
+                if not found:
+                    raise ValueError(f"Fenster nicht gefunden: {title}")
+                window = found[0]
+                return f"{window.left},{window.top},{window.width},{window.height}"
             if b and b.get("type") == "winctrl_error_message":
                 self.check()
                 return self.last_error
@@ -416,6 +424,21 @@ def extend_runner(Base):
                 self.emit("INFO", f"Text gefunden bei {point[0]},{point[1]}: {text}")
                 pyautogui.moveTo(point[0], point[1])
                 mouse_click(pyautogui, self.field(b, "BUTTON", "left"))
+            elif t in ("winctrl_move_window", "winctrl_resize_window"):
+                from executor import parse_point
+
+                found = windows(value)
+                if not found:
+                    raise ValueError(f"Fenster nicht gefunden: {value}")
+                if len(found) > 1:
+                    self.emit("WARNING", f"{len(found)} passende Fenster; verwende das erste: {value}")
+                window = found[0]
+                if t == "winctrl_move_window":
+                    x, y = parse_point(self.field(b, "POS"))
+                    window.moveTo(x, y)
+                else:
+                    width, height = parse_point(self.field(b, "SIZE"))
+                    window.resizeTo(width, height)
             elif t == "winctrl_notify":
                 import notifications
 

@@ -396,6 +396,32 @@ definitions.push({
     tooltip: OCR_TOOLTIP
 });
 definitions.push({
+    type: "winctrl_move_window",
+    message0: "Fenster verschieben %1 nach X,Y %2",
+    args0: [{type: "field_input", name: "VALUE", text: "Editor"}, {type: "field_input", name: "POS", text: "100,100"}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 160,
+    tooltip: "Verschiebt das Fenster. Die linke obere Ecke liegt danach bei X,Y."
+});
+definitions.push({
+    type: "winctrl_resize_window",
+    message0: "Fenster Größe ändern %1 auf Breite,Höhe %2",
+    args0: [{type: "field_input", name: "VALUE", text: "Editor"}, {type: "field_input", name: "SIZE", text: "800,600"}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 160,
+    tooltip: "Ändert Breite und Höhe des Fensters."
+});
+definitions.push({
+    type: "winctrl_window_bounds",
+    message0: "Fensterposition und -größe (X,Y,B,H) %1",
+    args0: [{type: "field_input", name: "VALUE", text: "Editor"}],
+    output: "String",
+    colour: 160,
+    tooltip: "Liefert X,Y,Breite,Höhe des Fensters als Text, z.B. für eine Variable."
+});
+definitions.push({
     type: "winctrl_try_catch",
     message0: "Versuche %1 bei Fehler %2",
     args0: [{type: "input_statement", name: "DO"}, {type: "input_statement", name: "CATCH"}],
@@ -492,7 +518,7 @@ definitions.push({
     colour: 260,
     tooltip: IMAGE_TOOLTIP
 });
-addBlocks("Programme",["winctrl_close_window","winctrl_minimize_window","winctrl_maximize_window","winctrl_wait_window","winctrl_if_process"]);
+addBlocks("Programme",["winctrl_close_window","winctrl_minimize_window","winctrl_maximize_window","winctrl_wait_window","winctrl_if_process","winctrl_move_window","winctrl_resize_window","winctrl_window_bounds"]);
 addBlocks("Abfragen",["winctrl_process_running"]);
 addBlocks("Medien",["winctrl_volume","winctrl_mute","winctrl_media_next","winctrl_media_previous"]);
 addBlocks("Schleifen",["winctrl_loop","controls_flow_statements","winctrl_try_catch","winctrl_retry","winctrl_error_message"]);
@@ -501,7 +527,8 @@ addBlocks("Schleifen",["winctrl_loop","controls_flow_statements","winctrl_try_ca
 const wizardPointBlocks = new Set(["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click_at"]);
 const wizardWindowBlocks = new Set([
     "winctrl_focus_window", "winctrl_close_window", "winctrl_minimize_window",
-    "winctrl_maximize_window", "winctrl_wait_window", "winctrl_window_exists"
+    "winctrl_maximize_window", "winctrl_wait_window", "winctrl_window_exists",
+    "winctrl_move_window", "winctrl_resize_window", "winctrl_window_bounds"
 ]);
 const wizardImageBlocks = new Set([
     "winctrl_image_exists", "winctrl_image_position", "winctrl_wait_image", "winctrl_click_image"
