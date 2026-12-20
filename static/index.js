@@ -53,6 +53,12 @@ async function loadActions() {
                 return cb;
             });
 
+            const hotkey = document.createElement("input");
+            hotkey.value = a.hotkey || "";
+            hotkey.placeholder = "ctrl+alt+h";
+            hotkey.title = "Globales Tastenkürzel (leer = aus), z.B. ctrl+alt+h";
+            hotkey.style.width = "120px";
+
             const timeout = document.createElement("input");
             timeout.type = "text";
             timeout.inputMode = "numeric";
@@ -69,7 +75,7 @@ async function loadActions() {
             badge.className = "badge";
             statusRow(row, badge, a.enabled);
 
-            for (const el of [check, name, trigger, schedule, timeout, badge, meta]) {
+            for (const el of [check, name, trigger, schedule, hotkey, timeout, badge, meta]) {
                 const td = document.createElement("td");
                 td.append(el);
                 row.append(td);
@@ -112,10 +118,12 @@ async function loadActions() {
                         trigger: trigVal,
                         timeout_minutes: timeoutVal,
                         category: category.value,
-                        schedule: scheduleVal
+                        schedule: scheduleVal,
+                        hotkey: hotkey.value.trim()
                     }));
                     trigger.value = trigVal;
                     a.schedule = scheduleVal;
+                    a.hotkey = hotkey.value.trim().toLowerCase();
                     n.update("Gespeichert.", "success");
                 } catch (e) {
                     n.update(e.message, "error");
