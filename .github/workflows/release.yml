@@ -58,11 +58,17 @@ jobs:
             WinCtrl Companion ${{ env.VERSION }} für Windows x64.
 
             Neu in dieser Version:
-            - Neuer Blockly-Block „Store-App starten“ mit Auswahl aus den installierten Startmenü-Apps
-            - Block „Programm starten“ kann das Programm unsichtbar starten (ohne Konsolenfenster)
-            - Screenshot-Block für alle Monitore, den Hauptmonitor oder den zweiten Monitor
-            - Installationsprogramm mit Auswahl „für alle Benutzer“ oder „nur für mich“
-            - Version wird in der Weboberfläche angezeigt
+            - Editor-Assistenten: Mausposition mit F8, Fenstertitel und Bildschirmbereiche auslesen
+            - Kombinierter Block „Maus bewegen zu X,Y und klicken“
+            - Bilderkennung: Referenzbild mit dem Assistenten aufnehmen, Vorlagen verwalten, Konfidenz einstellen, Bild finden, darauf warten und klicken
+            - Texterkennung (OCR) mit Tesseract: Text lesen, auf Text warten, auf Text klicken
+            - Tesseract kann im Setup über winget nachgeladen werden
+            - Text in die Zwischenablage kopieren und Windows-Benachrichtigungen senden
+            - Fehlerbehandlung: Fehler abfangen, Abläufe wiederholen, letzte Fehlermeldung lesen
+            - Fenster verschieben, Größe ändern, Position und Größe lesen
+            - Zeitgesteuerte Aktionen mit Uhrzeit und Wochentagen
+            - Globale Hotkeys als Trigger für Aktionen
+            - Autostart öffnet den Browser nicht mehr
             - Deaktivierte Blockly-Blöcke werden übersprungen
 
             Dateien:
