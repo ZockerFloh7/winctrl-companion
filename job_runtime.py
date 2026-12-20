@@ -12,6 +12,7 @@ from collections import deque
 from datetime import datetime
 
 import storage as store
+from process_utils import hidden_window_options
 
 jobs = {}
 jobs_lock = threading.RLock()
@@ -128,6 +129,8 @@ def run_worker_process(jid, action, config, source):
             errors="strict",
             bufsize=1,
             env=worker_env,
+            stdin=subprocess.DEVNULL,
+            **hidden_window_options(),
         )
 
         with active_process_lock:

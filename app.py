@@ -120,6 +120,29 @@ def open_browser_on_start(argv=None):
     return "--autostart" not in args
 
 
+def tray_tooltip(icon, status_text=None, pause=time.sleep):
+    """Keep the tray tooltip in sync with the running action."""
+    status_text = status_text or job_runtime.tray_status_text
+    while True:
+        try:
+            title = status_text()
+            if icon.title != title:
+                icon.title = title
+        except Exception:
+            logging.exception("Tray-Tooltip konnte nicht aktualisiert werden")
+        pause(1)
+
+
+def tray_setup(icon, status_text=None):
+    """Show the icon and start the tooltip thread.
+
+    pystray shows the icon by itself only with the default setup callback.
+    A custom setup callback must set visible explicitly.
+    """
+    icon.visible = True
+    threading.Thread(target=tray_tooltip, args=(icon, status_text), daemon=True).start()
+
+
 def main():
     import pystray
     from PIL import Image, ImageDraw
@@ -149,16 +172,6 @@ def main():
             pystray.MenuItem("Beenden", lambda icon, item: icon.stop()),
         ),
     )
-
-    def tray_setup(icon):
-        while True:
-            try:
-                title = job_runtime.tray_status_text()
-                if icon.title != title:
-                    icon.title = title
-            except Exception:
-                logging.exception("Tray-Tooltip konnte nicht aktualisiert werden")
-            time.sleep(1)
 
     try:
         if open_browser_on_start():

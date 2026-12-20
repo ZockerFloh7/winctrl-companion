@@ -3,6 +3,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from process_utils import hidden_window_options
+
 SHORTCUT_NAME = "WinCtrl.lnk"
 
 
@@ -79,6 +81,7 @@ def set_autostart(enabled: bool) -> bool:
         capture_output=True,
         text=True,
         timeout=10,
+        **hidden_window_options(),
     )
     if res.returncode != 0:
         raise RuntimeError(f"Autostart-Verknüpfung fehlgeschlagen: {res.stderr or res.stdout}")

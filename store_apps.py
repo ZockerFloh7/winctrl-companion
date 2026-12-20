@@ -5,6 +5,8 @@ import subprocess
 import threading
 import time
 
+from process_utils import hidden_window_options
+
 CACHE_SECONDS = 300
 APP_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*![A-Za-z0-9][A-Za-z0-9._-]*$")
 
@@ -50,6 +52,7 @@ def list_apps(refresh=False):
         encoding="utf-8",
         errors="replace",
         timeout=30,
+        **hidden_window_options(),
     )
     if result.returncode != 0:
         raise RuntimeError("Store-Apps konnten nicht gelesen werden: " + (result.stderr or "").strip())

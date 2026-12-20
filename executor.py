@@ -7,6 +7,7 @@ import time
 import webbrowser
 
 import store_apps
+from process_utils import hidden_process_options
 
 MEDIA = dict(
     play_pause="playpause",
@@ -32,26 +33,6 @@ def mouse_click(p, button):
         p.click(button=button)
     else:
         raise ValueError("Unbekannte Maustaste")
-
-
-def hidden_process_options():
-    """Popen options that start a program without any window.
-
-    CREATE_NO_WINDOW suppresses the console window of console programs
-    (cmd, PowerShell, screenshot tools, ...); SW_HIDE asks GUI programs to
-    start hidden. Standard handles go to NUL so the program cannot write into
-    the worker's result stream or wait for input that never comes.
-    """
-    startupinfo = subprocess.STARTUPINFO()
-    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-    startupinfo.wShowWindow = 0  # SW_HIDE
-    return dict(
-        creationflags=subprocess.CREATE_NO_WINDOW,
-        startupinfo=startupinfo,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
 
 
 class Runner:
