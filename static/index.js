@@ -35,12 +35,6 @@ async function loadActions() {
             trigger.placeholder = "/netflix";
             trigger.setAttribute("aria-label", "Trigger");
 
-            const hotkey = document.createElement("input");
-            hotkey.value = a.hotkey || "";
-            hotkey.placeholder = "ctrl+alt+h";
-            hotkey.title = "Globales Tastenkürzel (leer = aus), z.B. ctrl+alt+h";
-            hotkey.setAttribute("aria-label", "Hotkey");
-
             const timeout = document.createElement("input");
             timeout.type = "text";
             timeout.inputMode = "numeric";
@@ -61,7 +55,7 @@ async function loadActions() {
             badge.className = "badge";
             statusRow(row, badge, a.enabled);
 
-            for (const el of [check, name, trigger, hotkey, timeout, badge, meta]) {
+            for (const el of [check, name, trigger, timeout, badge, meta]) {
                 const td = document.createElement("td");
                 td.append(el);
                 row.append(td);
@@ -89,7 +83,7 @@ async function loadActions() {
             controls.append(controlsBox);
 
             const readRow = () => ({
-                name: name.value, trigger: trigger.value, hotkey: hotkey.value,
+                name: name.value, trigger: trigger.value,
                 timeout: timeout.value, category: category.value
             });
             let snapshot = readRow();
@@ -113,11 +107,9 @@ async function loadActions() {
                         name: name.value.trim(),
                         trigger: trigVal,
                         timeout_minutes: timeoutVal,
-                        category: category.value,
-                        hotkey: hotkey.value.trim()
+                        category: category.value
                     }));
                     trigger.value = trigVal;
-                    a.hotkey = hotkey.value.trim().toLowerCase();
                     snapshot = readRow();
                     checkDirty();
                     n.update("Gespeichert.", "success");
@@ -163,9 +155,9 @@ async function loadActions() {
             controlsBox.append(button("Löschen", () => deleteAction(a.id, row), "danger"));
 
             row.append(controls);
-            for (const el of [name, trigger, hotkey, timeout]) el.addEventListener("input", checkDirty);
+            for (const el of [name, trigger, timeout]) el.addEventListener("input", checkDirty);
             category.addEventListener("change", checkDirty);
-            for (const el of [name, trigger, hotkey, timeout]) el.addEventListener("keydown", e => {
+            for (const el of [name, trigger, timeout]) el.addEventListener("keydown", e => {
                 if (e.key === "Enter") { e.preventDefault(); save.click(); }
             });
             body.append(row);

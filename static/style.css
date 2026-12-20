@@ -90,7 +90,6 @@ h3{font-size:16px;margin:20px 0 4px}
 .table-scroll tr.inactive td:last-child{background:var(--inactive-bg)}
 .page-actions table{table-layout:fixed;width:100%}
 .page-actions .col-active{width:44px}
-.page-actions .col-hotkey{width:108px}
 .page-actions .col-timeout{width:104px}
 .page-actions .col-status{width:104px}
 .page-actions .col-category{width:146px}

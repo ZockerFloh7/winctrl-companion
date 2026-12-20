@@ -24,7 +24,6 @@ import store_apps
 import autostart
 import wizards
 import vision
-import hotkeys
 from executor import execute_plan
 import network_policy
 from version import __version__
@@ -145,7 +144,7 @@ def validate(a, others):
             a["timeout_minutes"] = max(1, min(120, val))
         except Exception:
             a["timeout_minutes"] = 1
-    a["hotkey"] = hotkeys.normalize(a.get("hotkey"))
+    a.pop("hotkey", None)
 
 
 @app.get("/")
@@ -280,13 +279,11 @@ def create():
             trigger=d.get("trigger", ""),
             enabled=False,
             timeout_minutes=to_min,
-            hotkey=d.get("hotkey"),
             blockly=d.get("blockly", {"blocks": {"languageVersion": 0, "blocks": [{"type": "winctrl_when", "x": 50, "y": 50}]}}),
         )
         validate(a, all_actions)
         all_actions.append(a)
         store.write("actions.json", all_actions)
-    refresh_hotkeys()
     logging.info("Neue Aktion erstellt: %s (%s)", a["name"], a["trigger"])
     return jsonify(a), 201
 
@@ -297,7 +294,7 @@ def update(action_id):
     with store.LOCK:
         a = find(action_id)
         all_actions = store.actions()
-        for k in ("name", "trigger", "enabled", "blockly", "category", "hotkey"):
+        for k in ("name", "trigger", "enabled", "blockly", "category"):
             if k in d:
                 a[k] = d[k]
         if "timeout_minutes" in d:
@@ -306,7 +303,6 @@ def update(action_id):
 
         validate(a, all_actions)
         store.write("actions.json", [a if x["id"] == action_id else x for x in all_actions])
-    refresh_hotkeys()
     logging.info("Aktion gespeichert: %s; trigger=%s; timeout=%s; aktiv=%s", a["name"], a["trigger"], a.get("timeout_minutes"), a["enabled"])
     return jsonify(ok=True)
 
@@ -316,7 +312,6 @@ def delete(action_id):
     with store.LOCK:
         a = find(action_id)
         store.write("actions.json", [x for x in store.actions() if x["id"] != action_id])
-    refresh_hotkeys()
     logging.info("Aktion gelöscht: %s", a["name"])
     return jsonify(ok=True)
 
@@ -357,13 +352,11 @@ def import_action():
             trigger=imp_trigger,
             enabled=False,
             timeout_minutes=to_min,
-            hotkey=d.get("hotkey"),
             blockly=d.get("blockly", d),
         )
         validate(a, all_actions)
         all_actions.append(a)
         store.write("actions.json", all_actions)
-    refresh_hotkeys()
     return jsonify(ok=True)
 
 
@@ -879,54 +872,12 @@ def run_action_background(action, source):
     return jid
 
 
-hotkeys_enabled = False
-hotkey_listener = None
-
-
-def hotkey_action(action_id):
-    action = next((x for x in store.actions() if x["id"] == action_id), None)
-    if action and action.get("enabled"):
-        run_action_background(action, "HOTKEY")
-    else:
-        logging.warning("Hotkey-Aktion nicht gefunden oder deaktiviert: %s", action_id)
-
-
-def reload_hotkeys():
-    global hotkey_listener
-    if hotkey_listener is not None:
-        hotkey_listener.stop()
-        hotkey_listener.join(timeout=1)
-        hotkey_listener = None
-    bindings = [
-        (action["id"], action.get("hotkey", ""))
-        for action in store.actions()
-        if action.get("enabled") and action.get("hotkey")
-    ]
-    if not bindings:
-        return
-    listener = hotkeys.HotkeyListener(bindings, hotkey_action)
-    listener.start()
-    hotkey_listener = listener
-
-
-def refresh_hotkeys():
-    if not hotkeys_enabled:
-        return
-    try:
-        reload_hotkeys()
-    except Exception:
-        logging.exception("Hotkeys konnten nicht aktualisiert werden")
-
-
 def main():
     import pystray
     from PIL import Image, ImageDraw
 
     admin = create_server(app, host="127.0.0.1", port=5050, threads=6)
     threading.Thread(target=admin.run, daemon=True).start()
-    global hotkeys_enabled
-    hotkeys_enabled = True
-    refresh_hotkeys()
     try:
         apply(store.settings())
     except Exception:
