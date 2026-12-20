@@ -378,6 +378,15 @@ def extend_runner(Base):
                 self.emit("INFO", f"Text gefunden bei {point[0]},{point[1]}: {text}")
                 pyautogui.moveTo(point[0], point[1])
                 mouse_click(pyautogui, self.field(b, "BUTTON", "left"))
+            elif t == "winctrl_notify":
+                import notifications
+
+                title = self.field(b, "TITLE") or "WinCtrl"
+                message = str(self.field(b, "MESSAGE")).strip()
+                if not message:
+                    raise ValueError("Bitte einen Benachrichtigungstext angeben.")
+                notifications.toast(title, message)
+                self.emit("INFO", f"Benachrichtigung gesendet: {title}")
             else:
                 return super().perform(b)
     return ExtendedRunner

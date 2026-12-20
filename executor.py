@@ -245,6 +245,11 @@ class Runner:
             if not self.settings.get("allow_dangerous_actions"):
                 raise ValueError("Shutdown nicht freigegeben")
             subprocess.run(["shutdown", "/s", "/t", "10"], check=True, timeout=5)
+        elif t == "winctrl_set_clipboard":
+            import pyperclip
+
+            pyperclip.copy(str(value))
+            self.emit("INFO", "Text in Zwischenablage kopiert.")
         else:
             import pyautogui as p
 

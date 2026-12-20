@@ -27,6 +27,7 @@ action("press_key", "Taste drücken", "enter", 20);
 action("hotkey", "Tastenkombination", "ctrl+s", 20);
 action("type_text", "Text tippen (ASCII)", "Hallo", 20);
 action("paste_text", "Text einfügen (Unicode)", "Hallo Welt", 20);
+action("set_clipboard", "Text in Zwischenablage kopieren", "Hallo Welt", 20);
 action("mouse_move", "Maus bewegen zu X,Y", "500,400", 260);
 action("mouse_drag", "Mit linker Taste ziehen zu X,Y", "700,400", 260);
 action("mouse_click", "Mausklick", "left", 260, [["Links", "left"], ["Rechts", "right"], ["Doppelklick", "double"], ["Mitte", "middle"]]);
@@ -120,14 +121,14 @@ const toolbox = {
         {kind: "category", name: "Variablen", custom: "VARIABLE"},
         cat("Werte", ["math_number", "math_arithmetic", "text"]),
         cat("Programme", ["winctrl_start_app", "winctrl_start_app_hidden", "winctrl_open_url", "winctrl_focus_window"]),
-        cat("Eingabe", ["winctrl_press_key", "winctrl_hotkey", "winctrl_type_text", "winctrl_paste_text"]),
+        cat("Eingabe", ["winctrl_press_key", "winctrl_hotkey", "winctrl_type_text", "winctrl_paste_text", "winctrl_set_clipboard"]),
         cat("Maus", ["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click", "winctrl_scroll"]),
         cat("Abfragen", ["winctrl_window_exists", "winctrl_file_exists", "winctrl_clipboard"]),
         cat("Bildschirm", ["winctrl_screenshot", "winctrl_screenshot_path"]),
         cat("Bilderkennung", ["winctrl_image_exists", "winctrl_image_position", "winctrl_wait_image", "winctrl_click_image"]),
         cat("OCR", ["winctrl_read_text", "winctrl_wait_text", "winctrl_click_text"]),
         cat("Medien", ["winctrl_media"]),
-        cat("System", ["winctrl_wait", "winctrl_lock_pc", "winctrl_shutdown_pc"])
+        cat("System", ["winctrl_wait", "winctrl_lock_pc", "winctrl_shutdown_pc", "winctrl_notify"])
     ]
 };
 
@@ -393,6 +394,15 @@ definitions.push({
     nextStatement: null,
     colour: 260,
     tooltip: OCR_TOOLTIP
+});
+definitions.push({
+    type: "winctrl_notify",
+    message0: "Windows-Benachrichtigung Titel %1 Text %2",
+    args0: [{type: "field_input", name: "TITLE", text: "WinCtrl"}, {type: "field_input", name: "MESSAGE", text: "Fertig"}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 45,
+    tooltip: "Zeigt eine Windows-Benachrichtigung (Toast) an."
 });
 function addBlocks(category, types) {
     const c=toolbox.contents.find(c=>c.name===category);

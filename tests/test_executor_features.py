@@ -135,6 +135,28 @@ class ExecutorTests(unittest.TestCase):
         self.run_plan(block('winctrl_hotkey', 'ctrl+s'))
         self.gui.hotkey.assert_called_with('ctrl', 's')
 
+    def test_set_clipboard(self):
+        self.run_plan(block('winctrl_set_clipboard', 'Hallo Welt'))
+        self.clip.copy.assert_called_once_with('Hallo Welt')
+        self.assertIn(('INFO', 'Text in Zwischenablage kopiert.'), self.logs)
+
+    def test_notify(self):
+        with patch('notifications.toast') as toast:
+            self.run_plan(block('winctrl_notify', TITLE='Titel', MESSAGE='Nachricht'))
+        toast.assert_called_once_with('Titel', 'Nachricht')
+        self.assertIn(('INFO', 'Benachrichtigung gesendet: Titel'), self.logs)
+
+    def test_notify_default_title(self):
+        with patch('notifications.toast') as toast:
+            self.run_plan(block('winctrl_notify', TITLE='', MESSAGE='Text'))
+        toast.assert_called_once_with('WinCtrl', 'Text')
+
+    def test_notify_requires_message(self):
+        with patch('notifications.toast') as toast:
+            with self.assertRaisesRegex(ValueError, 'Benachrichtigungstext'):
+                self.run_plan(block('winctrl_notify', TITLE='Titel', MESSAGE='   '))
+        toast.assert_not_called()
+
     def test_text(self):
         self.run_plan(block('winctrl_type_text', 'Hallo'))
         self.gui.write.assert_called_with('Hallo')

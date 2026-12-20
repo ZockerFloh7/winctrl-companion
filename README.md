@@ -17,6 +17,7 @@ Blockly zusammengestellt.
 - Screenshots ohne externes Programm, Abruf des letzten Bildes per HTTP
 - Bilderkennung: Referenzbild auf dem Bildschirm suchen, anklicken oder darauf warten
 - Texterkennung (OCR) mit Tesseract: Text lesen, auf Text warten, auf Text klicken
+- Zwischenablage füllen und Windows-Benachrichtigungen senden
 - Aktionen testen, Logs anzeigen und Rückgabewerte senden
 - Aktionszeitlimit und manueller Abbruch des Aktions-Workers
 - Optionaler Autostart bei der Windows-Anmeldung
