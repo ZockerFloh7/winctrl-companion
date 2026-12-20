@@ -3,7 +3,7 @@ Set-Location $PSScriptRoot
 python -m venv .build-venv
 if ($LASTEXITCODE -ne 0) { throw 'Build-Umgebung konnte nicht erstellt werden.' }
 $python = Join-Path $PSScriptRoot '.build-venv\Scripts\python.exe'
-& $python -m pip install -r requirements.txt pyinstaller
+& $python -m pip install -r requirements-build-lock.txt
 if ($LASTEXITCODE -ne 0) { throw 'Installation der Build-Abhaengigkeiten fehlgeschlagen.' }
 foreach ($folder in @('templates', 'static', 'assets')) {
     if (!(Test-Path $folder -PathType Container)) { throw "Ressourcenordner fehlt: $folder" }

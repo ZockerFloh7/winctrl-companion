@@ -40,7 +40,7 @@ Die dazugehörigen Quellen und die Lizenztexte werden dem Release beigelegt.
 6. Danach die EXE direkt neu bauen, ohne zuvor erneut pystray vom Paketindex zu installieren:
 
 ```powershell
-.\.build-venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile --windowed --exclude-module mouseinfo --exclude-module pymsgbox --name WinCtrl --add-data "templates;templates" --add-data "static;static" --add-data "assets;assets" --collect-submodules pystray --collect-submodules pycaw --collect-submodules comtypes winctrl_launcher.py
+.\.build-venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile --windowed --exclude-module mouseinfo --exclude-module pymsgbox --hidden-import tkinter --hidden-import PIL.ImageTk --name WinCtrl --add-data "templates;templates" --add-data "static;static" --add-data "assets;assets" --collect-submodules pystray --collect-submodules pycaw --collect-submodules comtypes winctrl_launcher.py
 ```
 
 Die geänderte Bibliothek muss mit den von WinCtrl verwendeten Schnittstellen

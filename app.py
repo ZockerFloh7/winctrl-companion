@@ -85,15 +85,20 @@ def protect():
 def error(error):
     from werkzeug.exceptions import HTTPException
 
-    code = (
-        error.code
-        if isinstance(error, HTTPException)
-        else 400
-        if isinstance(error, (ValueError, KeyError, TypeError))
-        else 500
-    )
-    logging.exception("Anfrage fehlgeschlagen")
-    return jsonify(error=str(error)), code
+    if isinstance(error, HTTPException):
+        code = error.code
+        message = error.description
+    elif isinstance(error, (ValueError, KeyError, TypeError)):
+        code = 400
+        message = str(error)
+    else:
+        code = 500
+        message = "Interner Serverfehler. Details stehen im Log."
+    if code >= 500:
+        logging.exception("Anfrage fehlgeschlagen")
+    else:
+        logging.warning("Anfrage abgelehnt (%s): %s", code, error)
+    return jsonify(error=message), code
 
 
 def find(action_id):
@@ -811,7 +816,8 @@ def apply(config):
 
     with server_lock:
         old = dict(server.config) if server else None
-        if old != config:
+        rebind = old is None or any(old.get(k) != config.get(k) for k in ("host", "port", "token"))
+        if rebind:
             if server:
                 server.shutdown()
                 server.server_close()
@@ -826,6 +832,9 @@ def apply(config):
                     except Exception:
                         logging.exception("Vorherige Bindung konnte nicht wiederhergestellt werden")
                 raise
+        else:
+            # Only log level, timeouts, whitelist or shutdown permission changed.
+            server.config = dict(config)
         store.write("settings.json", config)
         logging.getLogger().setLevel(config["log_level"])
         logging.info("Kommandoserver aktiv: %s:%s", config["host"], config["port"])

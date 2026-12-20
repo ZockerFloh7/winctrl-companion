@@ -50,7 +50,7 @@ Start warnen („Weitere Informationen“ → „Trotzdem ausführen“).
 
 ## Windows-EXE verwenden
 
-Sobald ein Release verfügbar ist:
+Eine EXE gibt es im Bereich Releases oder als Artefakt eines Actions-Laufs:
 
 1. `WinCtrl.exe` aus dem Bereich Releases herunterladen.
 2. Die EXE an einem dauerhaften Speicherort ablegen.
@@ -241,8 +241,8 @@ Auf Windows mit installiertem Python:
 powershell -ExecutionPolicy Bypass -File .\build-exe.ps1
 ```
 
-Das Skript erstellt eine separate `.build-venv`, installiert Abhängigkeiten
-und PyInstaller und erzeugt:
+Das Skript erstellt eine separate `.build-venv`, installiert die festgelegten
+Pakete aus `requirements-build-lock.txt` und erzeugt:
 
 ```text
 dist\WinCtrl.exe
@@ -252,7 +252,7 @@ Der aktuelle Build verwendet `--onefile` und `--windowed`.
 Der Launcher unterstützt einen separaten internen Worker-Modus.
 Worker-Meldungen werden über temporäre Dateien übertragen.
 
-Die Build-Abhängigkeiten sind derzeit nicht vollständig auf exakte
+Die Build-Abhängigkeiten sind in `requirements-build-lock.txt` auf exakte
 Versionen festgelegt.
 
 ## Installationsprogramm bauen
@@ -292,6 +292,14 @@ Die automatisierten Executor-Tests ersetzen Desktop- und Systemaktionen
 teilweise durch Mocks. Sie ersetzen keine manuellen Tests der Windows-EXE,
 der ioBroker-Verbindung oder des Autostarts.
 
+Alle Tests ausführen:
+
+```powershell
+python -m unittest discover -s tests
+```
+
+Der Release-Workflow führt die Tests vor dem Build aus.
+
 ## Sicherheit und Einschränkungen
 
 - WinCtrl kann Eingaben simulieren und Programme im Kontext des angemeldeten
@@ -307,7 +315,8 @@ der ioBroker-Verbindung oder des Autostarts.
 
 ## Projektstatus
 
-Erster öffentlicher Release in Vorbereitung.
+Version 0.1.1 ist ein lokaler Test-Build und noch nicht veröffentlicht.
+Der letzte veröffentlichte Release ist 0.1.0.
 Ein erfolgreicher lokaler Funktionstest ist keine vollständige
 Kompatibilitätsprüfung für alle Windows-Systeme.
 
