@@ -34,7 +34,8 @@ pre{white-space:pre-wrap;overflow:auto;font-size:12px;max-height:330px}
 .logDEBUG{color:#94a3b8}
 #testStatus{padding:6px 12px;border-radius:20px;background:#e2e8f0;color:#172033;font-size:13px;font-weight:500}
 #testStatus.is-running{background:#16a34a;color:white;box-shadow:0 0 0 2px #bbf7d0}
-.action-buttons{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:360px}
+.action-buttons{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}
+.action-buttons button{white-space:nowrap;padding:8px 10px}
 .token-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .token-controls input{flex:1 1 280px;min-width:200px}
 .history-button{font-size:22px;line-height:1;padding:6px 12px;min-width:42px;justify-content:center}
