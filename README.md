@@ -345,8 +345,7 @@ Der Release-Workflow führt die Tests vor dem Build aus.
 
 ## Projektstatus
 
-Version 0.1.1 ist ein lokaler Test-Build und noch nicht veröffentlicht.
-Der letzte veröffentlichte Release ist 0.1.0.
+Der aktuelle Release ist 0.1.1.
 Ein erfolgreicher lokaler Funktionstest ist keine vollständige
 Kompatibilitätsprüfung für alle Windows-Systeme.
 

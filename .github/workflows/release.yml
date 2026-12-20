@@ -66,6 +66,17 @@ jobs:
             WinCtrl Companion ${{ env.VERSION }} für Windows x64.
 
             Neu in dieser Version:
+            - Backup und Wiederherstellen: alle Aktionen und Einstellungen in einer Datei sichern und in den Einstellungen laden
+            - Parameter beim Aufruf: `/aktion?name=wert` und neue Blockly-Kategorie „Parameter“ mit eigener Farbe; Testwerte im Editor
+            - Update-Prüfung in den Einstellungen gegen die neueste GitHub-Release-Version
+            - Tray-Tooltip zeigt die laufende Aktion
+            - Editor: Knopf „Verwerfen“ bei ungespeicherten Änderungen, Strg+S speichert, Strg+Enter startet Testlauf
+            - Testlauf in der Aktionsliste nutzt das aktuelle Zeitlimit der Zeile
+            - Sichtbare Fokus-Rahmen für Tastaturbedienung
+            - Sicherheits-Header (CSP, X-Frame-Options, nosniff) für Verwaltung und Kommandoserver
+            - Tests laufen jetzt vor jedem Build in der CI
+            - app.py in Module aufgeteilt (Aktionen, Läufe, Assistent, Einstellungen, Kommandoserver)
+            - README aktualisiert
             - Editor-Assistenten: Bildschirm-Auswahl im Vollbild mit Rechteck, Zoom-Lupe und Cursor für Mausposition, Bereiche, Screenshots und Bilderkennung
             - Farbschemata: Hell, Dunkel, Nord und Bernstein
             - Popup für neue Aktionen mit „Speichern und bearbeiten“
