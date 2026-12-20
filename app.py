@@ -24,7 +24,6 @@ import store_apps
 import autostart
 import wizards
 import vision
-import scheduler
 import hotkeys
 from executor import execute_plan
 import network_policy
@@ -146,7 +145,6 @@ def validate(a, others):
             a["timeout_minutes"] = max(1, min(120, val))
         except Exception:
             a["timeout_minutes"] = 1
-    a["schedule"] = scheduler.normalize(a.get("schedule"))
     a["hotkey"] = hotkeys.normalize(a.get("hotkey"))
 
 
@@ -270,7 +268,6 @@ def create():
             trigger=d.get("trigger", ""),
             enabled=False,
             timeout_minutes=to_min,
-            schedule=d.get("schedule"),
             hotkey=d.get("hotkey"),
             blockly=d.get("blockly", {"blocks": {"languageVersion": 0, "blocks": [{"type": "winctrl_when", "x": 50, "y": 50}]}}),
         )
@@ -288,7 +285,7 @@ def update(action_id):
     with store.LOCK:
         a = find(action_id)
         all_actions = store.actions()
-        for k in ("name", "trigger", "enabled", "blockly", "category", "schedule", "hotkey"):
+        for k in ("name", "trigger", "enabled", "blockly", "category", "hotkey"):
             if k in d:
                 a[k] = d[k]
         if "timeout_minutes" in d:
@@ -348,7 +345,6 @@ def import_action():
             trigger=imp_trigger,
             enabled=False,
             timeout_minutes=to_min,
-            schedule=d.get("schedule"),
             hotkey=d.get("hotkey"),
             blockly=d.get("blockly", d),
         )
@@ -858,9 +854,6 @@ def open_browser_on_start(argv=None):
     return "--autostart" not in args
 
 
-scheduler_last_runs = {}
-
-
 def run_action_background(action, source):
     """Start an action in a worker process unless another action is running."""
     global active_process, active_job_id
@@ -872,34 +865,6 @@ def run_action_background(action, source):
         active_job_id = jid
     threading.Thread(target=run_worker_process, args=(jid, action, store.settings(), source), daemon=True).start()
     return jid
-
-
-def scheduler_tick(now=None):
-    """Start all actions that are due at now; returns the started job IDs."""
-    now = now or datetime.now()
-    stamp = now.strftime("%Y-%m-%d %H:%M")
-    started = []
-    for action in scheduler.due_actions(store.actions(), now, scheduler_last_runs):
-        jid = run_action_background(action, "SCHEDULE")
-        if jid:
-            scheduler_last_runs[action["id"]] = stamp
-            logging.info("Zeitplan startet Aktion: %s", action.get("name"))
-            started.append(jid)
-    if len(scheduler_last_runs) > 500:
-        known = {action["id"] for action in store.actions()}
-        for key in list(scheduler_last_runs):
-            if key not in known:
-                del scheduler_last_runs[key]
-    return started
-
-
-def scheduler_loop():
-    while True:
-        try:
-            scheduler_tick()
-        except Exception:
-            logging.exception("Zeitplan-Prüfung fehlgeschlagen")
-        time.sleep(10)
 
 
 hotkeys_enabled = False
@@ -947,7 +912,6 @@ def main():
 
     admin = create_server(app, host="127.0.0.1", port=5050, threads=6)
     threading.Thread(target=admin.run, daemon=True).start()
-    threading.Thread(target=scheduler_loop, daemon=True).start()
     global hotkeys_enabled
     hotkeys_enabled = True
     refresh_hotkeys()

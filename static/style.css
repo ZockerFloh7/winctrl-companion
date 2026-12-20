@@ -28,8 +28,6 @@ pre{white-space:pre-wrap;overflow:auto;font-size:12px;max-height:330px}
 .wizard-bar{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 12px;margin-bottom:10px}
 .wizard-bar[hidden]{display:none}
 .wizard-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.schedule-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:230px}
-.schedule-controls input[type=time]{width:110px}
 #runLog{height:220px;max-height:40vh;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;margin:0;overflow:auto;font:13px ui-monospace,monospace;white-space:pre-wrap}
 .logERROR{color:#fca5a5}
 .logWARNING{color:#fde68a}

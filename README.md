@@ -20,7 +20,6 @@ Blockly zusammengestellt.
 - Zwischenablage füllen und Windows-Benachrichtigungen senden
 - Fehlerbehandlung: Fehler abfangen, Abläufe wiederholen, letzte Fehlermeldung lesen
 - Fenster verschieben, Größe ändern und Position sowie Größe lesen
-- Zeitgesteuerte Aktionen: täglich zur Uhrzeit, Wochentage wählbar
 - Globale Tastenkürzel als Trigger für Aktionen, z.B. `ctrl+alt+h`
 - Aktionen testen, Logs anzeigen und Rückgabewerte senden
 - Aktionszeitlimit und manueller Abbruch des Aktions-Workers

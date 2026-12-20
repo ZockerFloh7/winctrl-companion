@@ -66,7 +66,6 @@ jobs:
             - Text in die Zwischenablage kopieren und Windows-Benachrichtigungen senden
             - Fehlerbehandlung: Fehler abfangen, Abläufe wiederholen, letzte Fehlermeldung lesen
             - Fenster verschieben, Größe ändern, Position und Größe lesen
-            - Zeitgesteuerte Aktionen mit Uhrzeit und Wochentagen
             - Globale Hotkeys als Trigger für Aktionen
             - Autostart öffnet den Browser nicht mehr
             - Deaktivierte Blockly-Blöcke werden übersprungen
