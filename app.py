@@ -186,11 +186,19 @@ def wizard_pointer():
         return jsonify(error=str(e)), 500
 
 
+@app.post("/api/wizard/cancel")
+def wizard_cancel():
+    wizards.cancel_wait()
+    return jsonify(ok=True)
+
+
 @app.post("/api/wizard/pointer/capture")
 def wizard_pointer_capture():
     try:
         x, y = wizards.wait_for_f8()
         return jsonify(ok=True, x=x, y=y)
+    except wizards.WaitCancelled as e:
+        return jsonify(error=str(e)), 409
     except TimeoutError as e:
         return jsonify(error=str(e)), 408
     except Exception as e:
@@ -209,6 +217,8 @@ def wizard_windows():
 def wizard_area_capture():
     try:
         return jsonify(ok=True, area=wizards.wait_for_f8_area())
+    except wizards.WaitCancelled as e:
+        return jsonify(error=str(e)), 409
     except TimeoutError as e:
         return jsonify(error=str(e)), 408
     except ValueError as e:
@@ -246,6 +256,8 @@ def wizard_image_delete(name):
 def wizard_image_capture():
     try:
         return jsonify(ok=True, path=vision.capture_reference(store.DATA))
+    except wizards.WaitCancelled as e:
+        return jsonify(error=str(e)), 409
     except TimeoutError as e:
         return jsonify(error=str(e)), 408
     except ValueError as e:

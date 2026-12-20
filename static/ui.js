@@ -1,4 +1,4 @@
-window.notify = function(message, {kind="info", duration=5000, actionLabel, onAction}={}) {
+window.notify = function(message, {kind="info", duration, actionLabel, onAction}={}) {
     let box = document.getElementById("notifications");
     if (!box) {
         box = document.createElement("div");
@@ -32,19 +32,38 @@ window.notify = function(message, {kind="info", duration=5000, actionLabel, onAc
     text.textContent = message;
     item.append(text);
     box.append(item);
-    if (actionLabel) {
-        const b = document.createElement("button");
-        b.textContent = actionLabel;
-        b.onclick = onAction;
-        item.append(b);
-    }
     let timer;
     const h = {
         close() { clearTimeout(timer); item.remove(); },
         update(m, k="info") { text.textContent = m; item.style.background = colors[k]; },
         dismissAfter(ms=5000) { clearTimeout(timer); timer = setTimeout(() => h.close(), ms); }
     };
-    if (duration > 0) h.dismissAfter(duration);
+    if (actionLabel) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = actionLabel;
+        b.onclick = onAction;
+        item.append(b);
+    }
+    const close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Hinweis schließen");
+    close.textContent = "×";
+    Object.assign(close.style, {
+        background: "transparent",
+        color: "white",
+        border: "1px solid rgba(255,255,255,.6)",
+        borderRadius: "6px",
+        padding: "2px 8px",
+        fontSize: "16px",
+        lineHeight: "1.2",
+        cursor: "pointer"
+    });
+    close.onclick = () => h.close();
+    item.append(close);
+    // Error messages stay longer, so they can be read. All hints can be closed.
+    const ttl = duration === undefined ? (kind === "error" ? 12000 : 5000) : duration;
+    if (ttl > 0) h.dismissAfter(ttl);
     return h;
 };
 
@@ -64,7 +83,10 @@ window.jsonRequest = (method, data) => ({
 window.loadLogs = async () => {
     try {
         const e = document.getElementById("logs");
-        if (e) e.textContent = (await api("/api/logs")).join("\n");
+        if (!e) return;
+        const text = (await api("/api/logs")).join("\n");
+        // Rewrite only on change, so an open text selection stays.
+        if (e.textContent !== text) e.textContent = text;
     } catch (e) {
         console.error(e);
     }

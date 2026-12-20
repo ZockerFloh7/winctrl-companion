@@ -31,12 +31,28 @@ document.getElementById("autostart").onchange = async () => {
     }
 };
 
+function toggleToken(btn) {
+    const input = document.getElementById("token");
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.textContent = show ? "Verbergen" : "Anzeigen";
+}
+
 function generateToken() {
     document.getElementById("token").value = Array.from(
         crypto.getRandomValues(new Uint8Array(32)),
         x => x.toString(16).padStart(2, "0")
     ).join("");
     notify("Token vorbereitet — Übernehmen zum Aktivieren.");
+}
+
+const themeSelect = document.getElementById("theme");
+if (themeSelect && window.winctrlTheme) {
+    themeSelect.value = window.winctrlTheme.get();
+    themeSelect.onchange = () => {
+        window.winctrlTheme.apply(themeSelect.value);
+        notify("Darstellung geändert.", {kind: "success"});
+    };
 }
 
 async function applySettings(b) {

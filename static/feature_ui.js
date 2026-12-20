@@ -52,7 +52,7 @@ window.createCategorySelect = function(value='') {
         for(const [text,value] of [['Alle Level',''],['Debug','DEBUG'],['Info','INFO'],['Warnungen','WARNING'],['Fehler','ERROR']]) {
             const o=make('option',text);o.value=value;level.append(o);
         }
-        const search=make('input');search.type='search';search.placeholder='Log durchsuchen …';
+        const search=make('input');search.type='search';search.placeholder='Log durchsuchen …';search.setAttribute('aria-label','Log durchsuchen');
         const count=make('span','','muted');bar.append(level,search,count);box.before(bar);
         let raw=box.textContent;
         const matches=(text,kind='')=>(!level.value||kind===level.value||new RegExp('(?:^|\\s)'+level.value+'(?:\\s|$)').test(text))&&text.toLocaleLowerCase().includes(search.value.toLocaleLowerCase());
@@ -62,7 +62,8 @@ window.createCategorySelect = function(value='') {
                 for(const row of box.children){row.hidden=!matches(row.textContent,row.className.replace('log',''));if(!row.hidden)shown++;}
                 count.textContent=shown+' Einträge';
             } else {
-                const rows=raw.split('\n').filter(line=>matches(line));box.textContent=rows.join('\n');observer.takeRecords();
+                const rows=raw.split('\n').filter(line=>matches(line)),next=rows.join('\n');
+                if(box.textContent!==next){box.textContent=next;observer.takeRecords();}
                 count.textContent=rows.filter(Boolean).length+' Einträge';
             }
         }
@@ -70,13 +71,18 @@ window.createCategorySelect = function(value='') {
         observer.observe(box,{childList:true,subtree:true,characterData:true});level.onchange=render;search.oninput=render;render();
     }
     for(const box of document.querySelectorAll('#logs,#runLog'))logFilter(box);
+    document.addEventListener('click',e=>{
+        for(const d of document.querySelectorAll('details.more-menu[open]')){
+            if(!d.contains(e.target)||e.target.closest('.more-menu-list button'))d.removeAttribute('open');
+        }
+    });
 
     if(page==='/') {
         const form=document.querySelector('form.toolbar');
         const category=createCategorySelect();category.id='newCategory';form.insertBefore(category,form.querySelector('button'));
         const filters=make('div',undefined,'toolbar');
-        const search=make('input');search.type='search';search.placeholder='Aktionen suchen …';
-        const color=createCategorySelect();color.options[0].textContent='Alle Farben';
+        const search=make('input');search.type='search';search.placeholder='Aktionen suchen …';search.setAttribute('aria-label','Aktionen durchsuchen');
+        const color=createCategorySelect();color.options[0].textContent='Alle Farben';color.setAttribute('aria-label','Nach Farbe filtern');
         filters.append(search,color);document.querySelector('table').parentElement.before(filters);
         function apply() {
             const query=search.value.toLocaleLowerCase();
@@ -104,7 +110,7 @@ window.createCategorySelect = function(value='') {
         section.append(refresh,clients);
         const cards=[...main.querySelectorAll(':scope > section.card')];
         const byTitle=text=>cards.find(c=>c.querySelector('h2')?.textContent.includes(text));
-        for(const card of [byTitle('Kommandoserver'),byTitle('Autostart'),section,byTitle('Zentrales Log')])if(card)main.append(card);
+        for(const card of [byTitle('Kommandoserver'),byTitle('Autostart'),section,byTitle('Darstellung'),byTitle('Zentrales Log')])if(card)main.append(card);
         async function load() {
             const d=await api('/api/settings');enabled.checked=!!d.settings.ip_whitelist_enabled;entries.value=(d.settings.ip_whitelist||[]).join('\n');
         }

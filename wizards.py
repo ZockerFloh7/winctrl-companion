@@ -1,9 +1,20 @@
 """Helpers for the Blockly editor wizards: cursor position and open window titles."""
 import ctypes
+import threading
 import time
 
 VK_F8 = 0x77
 POLL_SECONDS = 0.02
+CANCEL = threading.Event()
+
+
+class WaitCancelled(Exception):
+    """Raised when the user cancels waiting for F8."""
+
+
+def cancel_wait():
+    """Stop a running wait_for_f8 call as soon as possible."""
+    CANCEL.set()
 
 
 def pointer_position():
@@ -47,10 +58,15 @@ def wait_for_f8(timeout=15.0, poll=POLL_SECONDS):
     """Wait until F8 is pressed anywhere on the desktop and return the cursor position then."""
     user32 = ctypes.windll.user32
     deadline = time.monotonic() + float(timeout)
+    CANCEL.clear()
     # Ignore a key that is still held from an earlier press.
     while time.monotonic() < deadline and user32.GetAsyncKeyState(VK_F8) & 0x8000:
+        if CANCEL.is_set():
+            raise WaitCancelled("Aufnahme abgebrochen.")
         time.sleep(poll)
     while time.monotonic() < deadline:
+        if CANCEL.is_set():
+            raise WaitCancelled("Aufnahme abgebrochen.")
         if user32.GetAsyncKeyState(VK_F8) & 0x8000:
             return pointer_position()
         time.sleep(poll)

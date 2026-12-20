@@ -1,6 +1,8 @@
 let workspace, saved, lastSeq = 0;
 let currentJobId = null;
 let pollTimer = null;
+let savedTimeout = "";
+let loading = false;
 
 const definitions = [];
 function action(type, label, value="", color=160, options=null) {
@@ -146,21 +148,29 @@ function appendLog(level, message, time="") {
 function clearRunLog() { document.getElementById("runLog").replaceChildren(); }
 function toggleLog() { const b = document.getElementById("runLog"); b.hidden = !b.hidden; }
 
+function paintStatus(kind) {
+    const status = document.getElementById("testStatus");
+    if (!status) return;
+    status.classList.remove("is-running", "is-success", "is-error", "is-stopped");
+    if (kind) status.classList.add("is-" + kind);
+}
+
 function setButtonRunning(running) {
     const btn = document.getElementById("toggleRunBtn");
     const status = document.getElementById("testStatus");
     if (!btn) return;
     if (running) {
         btn.className = "btn-stop";
-        btn.innerHTML = `<span class="icon-stop"></span><span class="btn-text">Stop</span>`;
+        btn.innerHTML = `<span class="icon-stop"></span><span class="btn-text">Stopp</span>`;
         btn.title = "Laufenden Testlauf sofort beenden (Force Stop)";
-        status.textContent = "Läuft …";
-        status.classList.add("is-running");
+        if (status) status.textContent = "Läuft …";
+        paintStatus("running");
     } else {
         btn.className = "btn-play";
         btn.innerHTML = `<span class="icon-play"></span><span class="btn-text">Testlauf</span>`;
         btn.title = "Testlauf starten";
-        status.classList.remove("is-running");
+        if (status) status.classList.remove("is-running");
+        updateDirty();
     }
 }
 
@@ -175,6 +185,11 @@ function showStatus(s) {
         client_error: "Fehlgeschlagen"
     };
     document.getElementById("testStatus").textContent = names[s.state] || s.state;
+    const kind = ["running", "starting", "requesting"].includes(s.state) ? "running"
+        : s.state === "done" ? "success"
+        : s.state === "stopped" ? "stopped"
+        : ["error", "client_error"].includes(s.state) ? "error" : null;
+    paintStatus(kind);
     if (s.id) document.getElementById("runId").textContent = "Lauf " + s.id.slice(0, 8);
 
     for (const line of s.logs || []) {
@@ -252,6 +267,8 @@ async function handlePlayStop(btn) {
         notify(`Start fehlgeschlagen: ${e.message}`, {kind: "error"});
         appendLog("ERROR", e.message);
         setButtonRunning(false);
+        document.getElementById("testStatus").textContent = "Fehlgeschlagen";
+        paintStatus("error");
     } finally {
         btn.disabled = false;
     }
@@ -269,8 +286,10 @@ async function saveBlockly(b) {
             blockly,
             timeout_minutes: timeoutMin
         }));
-        saved = blockly;
+        saved = state();
+        savedTimeout = rawTo;
         actionData.timeout_minutes = timeoutMin;
+        updateDirty();
         n.update("Blockly-Plan gespeichert.", "success");
     } catch (e) {
         n.update(e.message, "error");
@@ -280,11 +299,70 @@ async function saveBlockly(b) {
     }
 }
 
+function editorTimeoutValue() {
+    const el = document.getElementById("scriptTimeout");
+    return el ? el.value.trim() : "";
+}
+
+function isDirty() {
+    if (!workspace) return false;
+    if (editorTimeoutValue() !== savedTimeout) return true;
+    try {
+        return JSON.stringify(state()) !== JSON.stringify(saved);
+    } catch (e) {
+        return false;
+    }
+}
+
+function updateDirty() {
+    const dirty = isDirty();
+    const hint = document.getElementById("dirtyHint");
+    if (hint) hint.hidden = !dirty;
+    const btn = document.getElementById("toggleRunBtn");
+    if (btn && currentJobId === null) {
+        btn.title = dirty
+            ? "Testlauf nutzt den aktuellen, ungespeicherten Stand"
+            : "Testlauf starten";
+    }
+}
+
+function canHistory(redo) {
+    if (!workspace) return false;
+    try {
+        const stack = redo
+            ? (workspace.getRedoStack ? workspace.getRedoStack() : workspace.redoStack_)
+            : (workspace.getUndoStack ? workspace.getUndoStack() : workspace.undoStack_);
+        return !!(stack && stack.length);
+    } catch (e) {
+        return false;
+    }
+}
+
+function updateHistoryButtons() {
+    const undo = document.getElementById("undoBtn"), redo = document.getElementById("redoBtn");
+    if (undo) undo.disabled = !canHistory(false);
+    if (redo) redo.disabled = !canHistory(true);
+}
+
+function historyAction(redo) {
+    if (!workspace) return notify("Blockly ist noch nicht geladen.", {kind: "warning"});
+    if (!canHistory(redo)) return;
+    workspace.undo(redo);
+}
+
 function discardChanges() {
     if (!workspace) return;
-    loadState(saved);
+    if (isDirty() && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
+    loading = true;
+    try {
+        loadState(saved);
+    } finally {
+        loading = false;
+    }
     const toEl = document.getElementById("scriptTimeout");
-    toEl.value = (actionData.timeout_minutes !== null && actionData.timeout_minutes !== undefined) ? actionData.timeout_minutes : "";
+    if (toEl) toEl.value = savedTimeout;
+    updateDirty();
+    updateHistoryButtons();
     notify("Letzter Speicherstand wiederhergestellt.", {kind: "success"});
 }
 
@@ -299,30 +377,72 @@ function exportBlockly() {
     notify("Blockly-Export erstellt.", {kind: "success"});
 }
 
+function blocklyTheme() {
+    if (document.documentElement.dataset.theme !== "dark") return null;
+    try {
+        return Blockly.Theme.defineTheme("winctrl_dark", {
+            base: Blockly.Themes.Classic,
+            componentStyles: {
+                workspaceBackgroundColour: "#0f172a",
+                toolboxBackgroundColour: "#1e293b",
+                toolboxForegroundColour: "#e2e8f0",
+                flyoutBackgroundColour: "#1e293b",
+                flyoutForegroundColour: "#e2e8f0",
+                flyoutOpacity: 1,
+                scrollbarColour: "#475569",
+                scrollbarOpacity: 0.7,
+                insertionMarkerColour: "#ffffff",
+                insertionMarkerOpacity: 0.3,
+                cursorColour: "#ffffff"
+            }
+        });
+    } catch (e) {
+        return null;
+    }
+}
+
+window.addEventListener("beforeunload", e => {
+    if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
+});
+
 function init() {
     if (!window.Blockly) {
-        notify("Blockly konnte nicht geladen werden — Internetverbindung/CDN prüfen.", {kind: "error", duration: 0});
+        notify("Blockly konnte nicht geladen werden. Seite neu laden.", {kind: "error", duration: 0});
         return;
     }
     Blockly.defineBlocksWithJsonArray(definitions);
-    workspace = Blockly.inject("blocklyDiv", {
+    const gridColour = getComputedStyle(document.documentElement).getPropertyValue("--grid-line").trim() || "#cbd5e1";
+    const options = {
         toolbox,
         trashcan: true,
         scrollbars: true,
         zoom: {controls: true, wheel: true},
-        grid: {spacing: 25, length: 3, colour: "#cbd5e1", snap: true}
-    });
+        grid: {spacing: 25, length: 3, colour: gridColour, snap: true}
+    };
+    const theme = blocklyTheme();
+    if (theme) options.theme = theme;
+    workspace = Blockly.inject("blocklyDiv", options);
     saved = actionData.blockly;
     if (!saved?.blocks?.blocks?.length) {
         saved = {blocks: {languageVersion: 0, blocks: [
             {type: "winctrl_when", x: 50, y: 50}
         ]}};
     }
+    loading = true;
     try {
         loadState(saved);
     } catch (e) {
         notify(`Workspacefehler: ${e.message}`, {kind: "error", duration: 0});
     }
+    loading = false;
+    try {
+        saved = state();
+    } catch (e) { /* keep previous saved state */ }
+    savedTimeout = editorTimeoutValue();
+    updateHistoryButtons();
+    updateDirty();
+    const timeoutInput = document.getElementById("scriptTimeout");
+    timeoutInput.addEventListener("input", updateDirty);
     document.getElementById("workspaceImport").onchange = async e => {
         try {
             if (!e.target.files[0]) return;
@@ -340,9 +460,12 @@ function init() {
             e.target.value = "";
         }
     };
-    filterDigitsOnly(document.getElementById("scriptTimeout"));
+    filterDigitsOnly(timeoutInput);
     window.addEventListener("resize", () => Blockly.svgResize(workspace));
     workspace.addChangeListener(e => {
+        updateHistoryButtons();
+        if (loading) return;
+        if (e && !e.isUiEvent) updateDirty();
         if (e && ["selected", "create", "delete"].includes(e.type)) updateWizard();
     });
 }
@@ -536,6 +659,8 @@ const wizardImageBlocks = new Set([
 const wizardAreaBlocks = new Set(["winctrl_read_text", "winctrl_wait_text", "winctrl_click_text"]);
 let wizardBlockId = null;
 let wizardTimer = null;
+let wizardDismissed = null;
+let wizardCapture = null;
 
 function wizardSelectedBlock() {
     return (typeof Blockly !== "undefined" && Blockly.getSelected) ? Blockly.getSelected() : null;
@@ -565,34 +690,75 @@ function stopWizardTimer() {
     if (wizardTimer) { clearInterval(wizardTimer); wizardTimer = null; }
 }
 
-async function capturePointer(btn, blockId) {
+function cancelWizardCapture(showNotice = false) {
+    const cap = wizardCapture;
+    if (!cap) return;
+    wizardCapture = null;
+    cap.cancelled = true;
+    try { cap.controller.abort(); } catch (e) { /* already done */ }
+    api("/api/wizard/cancel", jsonRequest("POST", {})).catch(() => {});
+    if (cap.cancelBtn) cap.cancelBtn.remove();
+    if (cap.btn && cap.btn.isConnected) { cap.btn.disabled = false; cap.btn.textContent = cap.label; }
+    if (showNotice) notify("Aufnahme abgebrochen.", {kind: "info"});
+}
+
+function closeWizard() {
+    cancelWizardCapture();
+    stopWizardTimer();
+    wizardDismissed = wizardBlockId;
+    const bar = document.getElementById("wizardBar");
+    if (bar) bar.hidden = true;
+    try {
+        const selected = Blockly.getSelected ? Blockly.getSelected() : Blockly.selected;
+        if (selected && selected.unselect) selected.unselect();
+    } catch (e) { /* selection is optional */ }
+}
+
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && wizardCapture) {
+        e.preventDefault();
+        cancelWizardCapture(true);
+    }
+});
+
+async function runCapture(btn, blockId, url, failPrefix, apply) {
+    if (wizardCapture) cancelWizardCapture();
     const label = btn.textContent;
+    const controller = new AbortController();
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.textContent = "Abbrechen (Esc)";
+    cancelBtn.onclick = () => cancelWizardCapture(true);
+    const cap = {controller, btn, label, cancelBtn, cancelled: false};
+    wizardCapture = cap;
     btn.disabled = true;
     btn.textContent = "Warte auf F8 …";
+    document.getElementById("wizardActions").append(cancelBtn);
     try {
-        const p = await api("/api/wizard/pointer/capture", jsonRequest("POST", {}));
-        fillSelectedField(`${p.x},${p.y}`, blockId);
+        const res = await api(url, {...jsonRequest("POST", {}), signal: controller.signal});
+        if (!cap.cancelled) apply(res, blockId);
     } catch (e) {
-        notify("Position nicht aufgenommen: " + e.message, {kind: "error"});
+        if (!cap.cancelled) notify(failPrefix + e.message, {kind: "error"});
     } finally {
-        btn.disabled = false;
-        btn.textContent = label;
+        if (wizardCapture === cap) wizardCapture = null;
+        cancelBtn.remove();
+        if (btn.isConnected) { btn.disabled = false; btn.textContent = label; }
     }
 }
 
-async function captureReference(btn, blockId) {
-    const label = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = "Warte auf 2× F8 …";
-    try {
-        const res = await api("/api/wizard/image/capture", jsonRequest("POST", {}));
-        fillSelectedField(res.path, blockId, "IMAGE");
-    } catch (e) {
-        notify("Referenzbild nicht aufgenommen: " + e.message, {kind: "error"});
-    } finally {
-        btn.disabled = false;
-        btn.textContent = label;
-    }
+function capturePointer(btn, blockId) {
+    return runCapture(btn, blockId, "/api/wizard/pointer/capture", "Position nicht aufgenommen: ",
+        (p, id) => fillSelectedField(`${p.x},${p.y}`, id));
+}
+
+function captureReference(btn, blockId) {
+    return runCapture(btn, blockId, "/api/wizard/image/capture", "Referenzbild nicht aufgenommen: ",
+        (res, id) => fillSelectedField(res.path, id, "IMAGE"));
+}
+
+function captureArea(btn, blockId) {
+    return runCapture(btn, blockId, "/api/wizard/area/capture", "Bereich nicht aufgenommen: ",
+        (res, id) => fillSelectedField(res.area, id, "AREA"));
 }
 
 async function showTemplatePicker(blockId) {
@@ -649,21 +815,6 @@ async function showTemplatePicker(blockId) {
     await load();
 }
 
-async function captureArea(btn, blockId) {
-    const label = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = "Warte auf 2× F8 …";
-    try {
-        const res = await api("/api/wizard/area/capture", jsonRequest("POST", {}));
-        fillSelectedField(res.area, blockId, "AREA");
-    } catch (e) {
-        notify("Bereich nicht aufgenommen: " + e.message, {kind: "error"});
-    } finally {
-        btn.disabled = false;
-        btn.textContent = label;
-    }
-}
-
 async function showWindowPicker(blockId) {
     const actions = document.getElementById("wizardActions");
     const select = document.createElement("select");
@@ -688,14 +839,21 @@ async function showWindowPicker(blockId) {
 function updateWizard() {
     const bar = document.getElementById("wizardBar");
     if (!bar) return;
+    if (wizardCapture) cancelWizardCapture();
     stopWizardTimer();
     const block = wizardSelectedBlock();
     const kind = wizardKind(block);
     if (!kind) {
         wizardBlockId = null;
+        wizardDismissed = null;
         bar.hidden = true;
         return;
     }
+    if (block.id === wizardDismissed) {
+        bar.hidden = true;
+        return;
+    }
+    wizardDismissed = null;
     wizardBlockId = block.id;
     bar.hidden = false;
     const title = document.getElementById("wizardTitle");

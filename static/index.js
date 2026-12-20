@@ -28,29 +28,37 @@ async function loadActions() {
 
             const name = document.createElement("input");
             name.value = a.name;
+            name.setAttribute("aria-label", "Name der Aktion");
 
             const trigger = document.createElement("input");
             trigger.value = a.trigger;
             trigger.placeholder = "/netflix";
+            trigger.setAttribute("aria-label", "Trigger");
 
             const hotkey = document.createElement("input");
             hotkey.value = a.hotkey || "";
             hotkey.placeholder = "ctrl+alt+h";
             hotkey.title = "Globales Tastenkürzel (leer = aus), z.B. ctrl+alt+h";
+            hotkey.setAttribute("aria-label", "Hotkey");
             hotkey.style.width = "120px";
 
             const timeout = document.createElement("input");
             timeout.type = "text";
             timeout.inputMode = "numeric";
-            timeout.placeholder = "timeout";
+            timeout.placeholder = "Zeitlimit (Min.)";
             timeout.value = (a.timeout_minutes !== null && a.timeout_minutes !== undefined) ? a.timeout_minutes : "";
-            timeout.style.width = "90px";
-            timeout.title = "Timeout in ganzen Minuten (leer = 1 Min)";
+            timeout.style.width = "110px";
+            timeout.title = "Zeitlimit in ganzen Minuten (leer = Standard)";
+            timeout.setAttribute("aria-label", "Zeitlimit in Minuten");
             filterDigitsOnly(timeout);
 
             const category = createCategorySelect(a.category || "");
             const meta = document.createElement("div"); meta.className = "action-meta";
-            meta.append(category);
+            const dirtyHint = document.createElement("span");
+            dirtyHint.className = "dirty-hint";
+            dirtyHint.textContent = "Ungespeichert";
+            dirtyHint.hidden = true;
+            meta.append(category, dirtyHint);
             const badge = document.createElement("span");
             badge.className = "badge";
             statusRow(row, badge, a.enabled);
@@ -80,6 +88,18 @@ async function loadActions() {
             const controls = document.createElement("td");
             controls.className = "action-buttons";
 
+            const readRow = () => ({
+                name: name.value, trigger: trigger.value, hotkey: hotkey.value,
+                timeout: timeout.value, category: category.value
+            });
+            let snapshot = readRow();
+            const checkDirty = () => {
+                const cur = readRow();
+                const dirty = Object.keys(cur).some(k => cur[k] !== snapshot[k]);
+                row.classList.toggle("dirty", dirty);
+                dirtyHint.hidden = !dirty;
+            };
+
             const save = button("Speichern", async () => {
                 save.disabled = true;
                 const n = notify("Speichern läuft …", {duration: 0});
@@ -98,6 +118,8 @@ async function loadActions() {
                     }));
                     trigger.value = trigVal;
                     a.hotkey = hotkey.value.trim().toLowerCase();
+                    snapshot = readRow();
+                    checkDirty();
                     n.update("Gespeichert.", "success");
                 } catch (e) {
                     n.update(e.message, "error");
@@ -106,9 +128,13 @@ async function loadActions() {
                     n.dismissAfter();
                 }
             });
+            save.title = "Änderungen speichern (Enter)";
             controls.append(save);
 
-            controls.append(button("Blockly", () => location.href = `/editor/${a.id}`, "primary"));
+            controls.append(button("Bearbeiten", () => {
+                if (row.classList.contains("dirty") && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
+                location.href = `/editor/${a.id}`;
+            }, "primary"));
 
             const testBtn = button("Testlauf", async () => {
                 testBtn.disabled = true;
@@ -130,12 +156,18 @@ async function loadActions() {
                     n.dismissAfter(6000);
                 }
             });
+            testBtn.title = "Testlauf nutzt den gespeicherten Stand. Ungespeicherte Änderungen zuerst speichern.";
             controls.append(testBtn);
 
             controls.append(button("Export", () => location.href = `/api/actions/${a.id}/export`));
             controls.append(button("Löschen", () => deleteAction(a.id, row), "danger"));
 
             row.append(controls);
+            for (const el of [name, trigger, hotkey, timeout]) el.addEventListener("input", checkDirty);
+            category.addEventListener("change", checkDirty);
+            for (const el of [name, trigger, hotkey, timeout]) el.addEventListener("keydown", e => {
+                if (e.key === "Enter") { e.preventDefault(); save.click(); }
+            });
             body.append(row);
         }
     } catch (e) {
@@ -234,6 +266,9 @@ document.getElementById("importFile").onchange = async e => {
 };
 
 filterDigitsOnly(document.getElementById("newTimeout"));
+window.addEventListener("beforeunload", e => {
+    if (document.querySelector("tr.dirty")) { e.preventDefault(); e.returnValue = ""; }
+});
 window.addEventListener("DOMContentLoaded", () => { loadActions(); });
 loadLogs();
 setInterval(loadLogs, 2000);
