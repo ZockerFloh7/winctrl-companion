@@ -519,6 +519,59 @@ class ExecutorTests(unittest.TestCase):
         self.window.restore.assert_called_once()
         self.window.activate.assert_called_once()
 
+    def test_try_catch_runs_catch_and_stores_message(self):
+        b = inp(block('winctrl_try_catch'), 'DO', block('winctrl_unknown'))
+        inp(b, 'CATCH', chain(block('winctrl_log', 'gerettet'),
+                              inp(block('winctrl_return_value'), 'TEXT', block('winctrl_error_message'))))
+        self.assertEqual(self.run_plan(b), 'Nicht unterstützter Aktionsblock: winctrl_unknown')
+        self.assertIn(('INFO', 'gerettet'), self.logs)
+        self.assertIn(('WARNING', 'Fehler abgefangen: Nicht unterstützter Aktionsblock: winctrl_unknown'), self.logs)
+
+    def test_try_catch_without_error_skips_catch(self):
+        b = inp(block('winctrl_try_catch'), 'DO', block('winctrl_return', 'ok'))
+        inp(b, 'CATCH', block('winctrl_return', 'catch'))
+        self.assertEqual(self.run_plan(b), 'ok')
+        self.assertEqual(self.run_plan(block('winctrl_when')), '')
+
+    def test_try_catch_does_not_swallow_loop_break(self):
+        inner = inp(block('winctrl_try_catch'), 'DO', block('controls_flow_statements', FLOW='BREAK'))
+        inp(inner, 'CATCH', block('winctrl_log', 'catch'))
+        loop = inp(block('winctrl_loop'), 'DO', chain(inner, block('winctrl_log', 'unreachable')))
+        self.run_plan(loop)
+        self.assertNotIn(('INFO', 'catch'), self.logs)
+        self.assertNotIn(('INFO', 'unreachable'), self.logs)
+
+    def test_retry_succeeds_on_later_attempt(self):
+        b = inp(block('winctrl_retry', TIMES=3, SECONDS=0), 'DO', block('winctrl_start_app', 'app.exe'))
+        with patch('executor.shutil.which', return_value=None), patch('executor.os.path.isfile', return_value=False), \
+                patch('executor.subprocess.Popen', side_effect=[FileNotFoundError('fehlt'), Mock(pid=7)]) as popen:
+            self.run_plan(b)
+        self.assertEqual(popen.call_count, 2)
+        self.assertIn(('WARNING', 'Versuch 1 von 3 fehlgeschlagen: Programmstart abgelehnt: fehlt'), self.logs)
+        self.assertNotIn(('WARNING', 'Versuch 2 von 3 fehlgeschlagen: Programmstart abgelehnt: fehlt'), self.logs)
+
+    def test_retry_exhausts_attempts(self):
+        b = inp(block('winctrl_retry', TIMES=2, SECONDS=0), 'DO', block('winctrl_start_app', 'missing.exe'))
+        with patch('executor.shutil.which', return_value=None), patch('executor.os.path.isfile', return_value=False), \
+                patch('executor.subprocess.Popen', side_effect=FileNotFoundError('fehlt')) as popen:
+            with self.assertRaisesRegex(RuntimeError, 'Programmstart abgelehnt'):
+                self.run_plan(b)
+        self.assertEqual(popen.call_count, 2)
+        self.assertIn(('WARNING', 'Versuch 1 von 2 fehlgeschlagen: Programmstart abgelehnt: fehlt'), self.logs)
+
+    def test_retry_invalid_settings(self):
+        for fields, message in [(dict(TIMES=0, SECONDS=0), 'mindestens einen Versuch'),
+                                (dict(TIMES=2, SECONDS=-1), 'Pause'),
+                                (dict(TIMES='viele', SECONDS=0), 'ganze Male')]:
+            with self.subTest(fields=fields):
+                b = inp(block('winctrl_retry', **fields), 'DO', block('winctrl_log', 'x'))
+                with self.assertRaisesRegex(ValueError, message):
+                    self.run_plan(b)
+
+    def test_error_message_empty_without_error(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        self.assertEqual(r.value(block('winctrl_error_message')), '')
+
     def test_unknown_block(self):
         with self.assertRaises(ValueError):
             self.run_plan(block('winctrl_unknown'))

@@ -18,6 +18,7 @@ Blockly zusammengestellt.
 - Bilderkennung: Referenzbild auf dem Bildschirm suchen, anklicken oder darauf warten
 - Texterkennung (OCR) mit Tesseract: Text lesen, auf Text warten, auf Text klicken
 - Zwischenablage füllen und Windows-Benachrichtigungen senden
+- Fehlerbehandlung: Fehler abfangen, Abläufe wiederholen, letzte Fehlermeldung lesen
 - Aktionen testen, Logs anzeigen und Rückgabewerte senden
 - Aktionszeitlimit und manueller Abbruch des Aktions-Workers
 - Optionaler Autostart bei der Windows-Anmeldung

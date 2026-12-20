@@ -182,6 +182,7 @@ def extend_runner(Base):
             super().__init__(*args, **kwargs)
             self.loop_depth = 0
             self.last_screenshot = ""
+            self.last_error = ""
 
         def image_confidence(self, b):
             try:
@@ -199,6 +200,9 @@ def extend_runner(Base):
             if b and b.get("type") == "winctrl_screenshot_path":
                 self.check()
                 return self.last_screenshot
+            if b and b.get("type") == "winctrl_error_message":
+                self.check()
+                return self.last_error
             if b and b.get("type") == "winctrl_read_text":
                 self.check()
                 lang = self.field(b, "LANG", ocr.DEFAULT_LANG)
@@ -233,6 +237,40 @@ def extend_runner(Base):
 
         def statement(self, b):
             t = b["type"]
+            if t == "winctrl_try_catch":
+                try:
+                    self.sequence(self.child(b, "DO"))
+                except LoopFlow:
+                    raise
+                except Exception as exc:
+                    self.last_error = str(exc)
+                    self.emit("WARNING", "Fehler abgefangen: " + self.last_error)
+                    self.sequence(self.child(b, "CATCH"))
+                return
+            if t == "winctrl_retry":
+                try:
+                    attempts = int(self.field(b, "TIMES", 3))
+                    delay = float(self.field(b, "SECONDS", 1))
+                except (TypeError, ValueError) as error:
+                    raise ValueError("Wiederholen braucht ganze Male und Sekunden ab 0.") from error
+                if attempts < 1:
+                    raise ValueError("Wiederholen braucht mindestens einen Versuch.")
+                if not math.isfinite(delay) or delay < 0:
+                    raise ValueError("Pause muss eine endliche Zahl ab 0 sein.")
+                for attempt in range(1, attempts + 1):
+                    self.check()
+                    try:
+                        self.sequence(self.child(b, "DO"))
+                        return
+                    except LoopFlow:
+                        raise
+                    except Exception as exc:
+                        self.last_error = str(exc)
+                        if attempt >= attempts:
+                            raise
+                        self.emit("WARNING", f"Versuch {attempt} von {attempts} fehlgeschlagen: {exc}")
+                        self.wait(delay)
+                return
             if t == "controls_flow_statements":
                 if not self.loop_depth:
                     raise ValueError("Schleifenabbruch ist nur innerhalb einer Schleife erlaubt.")

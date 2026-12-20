@@ -396,6 +396,35 @@ definitions.push({
     tooltip: OCR_TOOLTIP
 });
 definitions.push({
+    type: "winctrl_try_catch",
+    message0: "Versuche %1 bei Fehler %2",
+    args0: [{type: "input_statement", name: "DO"}, {type: "input_statement", name: "CATCH"}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 120,
+    tooltip: "Führt den oberen Teil aus. Bei einem Fehler läuft der untere Teil. Die Meldung steht in „Letzte Fehlermeldung“."
+});
+definitions.push({
+    type: "winctrl_retry",
+    message0: "Wiederhole bei Fehler %1 höchstens %2 Mal Pause %3 Sekunden",
+    args0: [
+        {type: "input_statement", name: "DO"},
+        {type: "field_number", name: "TIMES", value: 3, min: 1, max: 100, precision: 1},
+        {type: "field_number", name: "SECONDS", value: 1, min: 0, max: 3600}
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 120,
+    tooltip: "Versucht den Ablauf mehrmals. Zwischen den Versuchen wartet der Block die Pause ab."
+});
+definitions.push({
+    type: "winctrl_error_message",
+    message0: "Letzte Fehlermeldung",
+    output: "String",
+    colour: 210,
+    tooltip: "Meldung des letzten abgefangenen Fehlers."
+});
+definitions.push({
     type: "winctrl_notify",
     message0: "Windows-Benachrichtigung Titel %1 Text %2",
     args0: [{type: "field_input", name: "TITLE", text: "WinCtrl"}, {type: "field_input", name: "MESSAGE", text: "Fertig"}],
@@ -466,7 +495,7 @@ definitions.push({
 addBlocks("Programme",["winctrl_close_window","winctrl_minimize_window","winctrl_maximize_window","winctrl_wait_window","winctrl_if_process"]);
 addBlocks("Abfragen",["winctrl_process_running"]);
 addBlocks("Medien",["winctrl_volume","winctrl_mute","winctrl_media_next","winctrl_media_previous"]);
-addBlocks("Schleifen",["winctrl_loop","controls_flow_statements"]);
+addBlocks("Schleifen",["winctrl_loop","controls_flow_statements","winctrl_try_catch","winctrl_retry","winctrl_error_message"]);
 
 // Editor wizards: read mouse coordinates and window titles for the selected block.
 const wizardPointBlocks = new Set(["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click_at"]);
