@@ -121,6 +121,43 @@ class ScreenTests(unittest.TestCase):
         grab.assert_called_once_with("all")
 
 
+class ReferenceManagementTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.dir = temp.name
+        self.folder = Path(self.dir) / vision.REFERENCE_DIR
+        self.folder.mkdir()
+        for index, name in enumerate(("alt.png", "neu.png", "bild.bmp")):
+            path = self.folder / name
+            path.write_bytes(b"x")
+            os.utime(path, (1_700_000_000 + index, 1_700_000_000 + index))
+        (self.folder / "notiz.txt").write_text("x", encoding="utf-8")
+        (self.folder / "ordner.png").mkdir()
+
+    def test_list_references_newest_first_images_only(self):
+        names = [item["name"] for item in vision.list_references(self.dir)]
+        self.assertEqual(names, ["bild.bmp", "neu.png", "alt.png"])
+        first = vision.list_references(self.dir)[0]
+        self.assertEqual(first["path"], str(self.folder / "bild.bmp"))
+
+    def test_list_references_without_folder(self):
+        self.assertEqual(vision.list_references(os.path.join(self.dir, "fehlt")), [])
+
+    def test_reference_file_valid_and_invalid(self):
+        self.assertEqual(vision.reference_file(self.dir, "neu.png"), self.folder / "neu.png")
+        for name in ("", "../neu.png", "ordner/neu.png", "notiz.txt", "fehlt.png", "..", None):
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(ValueError, "Ungültiger Vorlagenname|Vorlage nicht gefunden"):
+                    vision.reference_file(self.dir, name)
+
+    def test_delete_reference(self):
+        vision.delete_reference(self.dir, "alt.png")
+        self.assertFalse((self.folder / "alt.png").exists())
+        with self.assertRaisesRegex(ValueError, "Vorlage nicht gefunden"):
+            vision.delete_reference(self.dir, "alt.png")
+
+
 class CaptureTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

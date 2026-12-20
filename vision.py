@@ -123,6 +123,35 @@ def save_reference(image, data_dir):
     return str(target)
 
 
+def list_references(data_dir):
+    """Saved reference images as [{'name', 'path', 'modified'}], newest first."""
+    folder = Path(data_dir) / REFERENCE_DIR
+    if not folder.is_dir():
+        return []
+    found = []
+    for path in folder.iterdir():
+        if path.is_file() and path.suffix.lower() in REFERENCE_EXTENSIONS:
+            found.append((path.stat().st_mtime, path.name, path))
+    found.sort(reverse=True)
+    return [{"name": path.name, "path": str(path), "modified": modified} for modified, _, path in found]
+
+
+def reference_file(data_dir, name):
+    """Validated path of a saved reference image."""
+    clean = str(name or "")
+    if not clean or clean != Path(clean).name or Path(clean).suffix.lower() not in REFERENCE_EXTENSIONS:
+        raise ValueError("Ungültiger Vorlagenname: " + clean)
+    path = Path(data_dir) / REFERENCE_DIR / clean
+    if not path.is_file():
+        raise ValueError("Vorlage nicht gefunden: " + clean)
+    return path
+
+
+def delete_reference(data_dir, name):
+    path = reference_file(data_dir, name)
+    path.unlink()
+
+
 def capture_reference(data_dir, timeout=30.0):
     """Two F8 presses mark top-left and bottom-right corners; save that area and return its path."""
     import wizards

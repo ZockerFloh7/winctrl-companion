@@ -183,6 +183,15 @@ def extend_runner(Base):
             self.loop_depth = 0
             self.last_screenshot = ""
 
+        def image_confidence(self, b):
+            try:
+                confidence = float(self.field(b, "CONFIDENCE", vision.DEFAULT_CONFIDENCE))
+            except (TypeError, ValueError) as error:
+                raise ValueError("Konfidenz muss eine Zahl zwischen 0.1 und 1 sein.") from error
+            if not math.isfinite(confidence) or not 0.1 <= confidence <= 1:
+                raise ValueError("Konfidenz muss eine Zahl zwischen 0.1 und 1 sein.")
+            return confidence
+
         def value(self, b):
             if b and b.get("type") == "winctrl_process_running":
                 self.check()
@@ -196,7 +205,8 @@ def extend_runner(Base):
                 return ocr.read_screen_text(self.field(b, "AREA"), self.field(b, "SCREEN", "all"), lang)
             if b and b.get("type") in ("winctrl_image_exists", "winctrl_image_position"):
                 self.check()
-                point = vision.locate(self.field(b, "IMAGE"), self.field(b, "SCREEN", "all"))
+                screen = self.field(b, "SCREEN", "all")
+                point = vision.locate(self.field(b, "IMAGE"), screen, self.image_confidence(b))
                 if b["type"] == "winctrl_image_exists":
                     return point is not None
                 return f"{point[0]},{point[1]}" if point else ""
@@ -319,10 +329,11 @@ def extend_runner(Base):
                 if not math.isfinite(seconds) or seconds < 0:
                     raise ValueError("Bild-Wartezeit muss eine endliche Zahl ab 0 sein.")
                 screen = self.field(b, "SCREEN", "all")
+                confidence = self.image_confidence(b)
                 end = time.monotonic() + seconds
                 while True:
                     self.check()
-                    if vision.locate(image, screen) is not None:
+                    if vision.locate(image, screen, confidence) is not None:
                         self.emit("INFO", f"Bild gefunden: {image}")
                         return
                     if time.monotonic() >= end:
@@ -333,7 +344,7 @@ def extend_runner(Base):
                 import pyautogui
                 image = self.field(b, "IMAGE")
                 screen = self.field(b, "SCREEN", "all")
-                point = vision.locate(image, screen)
+                point = vision.locate(image, screen, self.image_confidence(b))
                 if point is None:
                     raise ValueError("Bild nicht gefunden: " + str(image))
                 self.emit("INFO", f"Bild gefunden bei {point[0]},{point[1]}: {image}")

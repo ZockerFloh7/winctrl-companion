@@ -215,6 +215,31 @@ def wizard_area_capture():
         return jsonify(error=str(e)), 500
 
 
+@app.get("/api/wizard/images")
+def wizard_images():
+    return jsonify(ok=True, images=vision.list_references(store.DATA))
+
+
+@app.get("/api/wizard/images/<name>")
+def wizard_image_file(name):
+    try:
+        path = vision.reference_file(store.DATA, name)
+    except ValueError as e:
+        return jsonify(error=str(e)), 404
+    response = send_file(path, mimetype=SCREENSHOT_CONTENT_TYPES.get(path.suffix.lower(), "image/png"), max_age=0)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.delete("/api/wizard/images/<name>")
+def wizard_image_delete(name):
+    try:
+        vision.delete_reference(store.DATA, name)
+    except ValueError as e:
+        return jsonify(error=str(e)), 404
+    return jsonify(ok=True)
+
+
 @app.post("/api/wizard/image/capture")
 def wizard_image_capture():
     try:

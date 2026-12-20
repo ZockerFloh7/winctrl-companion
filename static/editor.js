@@ -414,13 +414,14 @@ addBlocks("Maus",["winctrl_double_click","winctrl_mouse_click_at"]);
 function imageArgs() {
     return [
         {type: "field_input", name: "IMAGE", text: "%LOCALAPPDATA%\\WinCtrl\\data\\images\\vorlage.png"},
-        {type: "field_dropdown", name: "SCREEN", options: [["Alle Monitore", "all"], ["Hauptmonitor", "primary"], ["Zweiter Monitor", "secondary"]]}
+        {type: "field_dropdown", name: "SCREEN", options: [["Alle Monitore", "all"], ["Hauptmonitor", "primary"], ["Zweiter Monitor", "secondary"]]},
+        {type: "field_number", name: "CONFIDENCE", value: 0.9, min: 0.1, max: 1, precision: 2}
     ];
 }
 const IMAGE_TOOLTIP = "Referenzbild (.png, .jpg oder .bmp). Am besten mit dem Assistenten aufnehmen: Block auswählen, dann zwei Ecken mit F8 markieren.";
 definitions.push({
     type: "winctrl_image_exists",
-    message0: "Bild gefunden %1 Bildschirm %2",
+    message0: "Bild gefunden %1 Bildschirm %2 Konfidenz %3",
     args0: imageArgs(),
     output: "Boolean",
     colour: 200,
@@ -428,7 +429,7 @@ definitions.push({
 });
 definitions.push({
     type: "winctrl_image_position",
-    message0: "Position von Bild (X,Y) %1 Bildschirm %2",
+    message0: "Position von Bild (X,Y) %1 Bildschirm %2 Konfidenz %3",
     args0: imageArgs(),
     output: "String",
     colour: 200,
@@ -436,7 +437,7 @@ definitions.push({
 });
 definitions.push({
     type: "winctrl_wait_image",
-    message0: "Warten bis Bild erscheint %1 Bildschirm %2 maximal %3 Sekunden",
+    message0: "Warten bis Bild erscheint %1 Bildschirm %2 Konfidenz %3 maximal %4 Sekunden",
     args0: [...imageArgs(), {type: "field_number", name: "SECONDS", value: 10, min: 0, max: 7200}],
     previousStatement: null,
     nextStatement: null,
@@ -445,7 +446,7 @@ definitions.push({
 });
 definitions.push({
     type: "winctrl_click_image",
-    message0: "Auf Bild klicken %1 Bildschirm %2 Maustaste %3",
+    message0: "Auf Bild klicken %1 Bildschirm %2 Konfidenz %3 Maustaste %4",
     args0: [...imageArgs(), {type: "field_dropdown", name: "BUTTON", options: [["Links", "left"], ["Rechts", "right"], ["Doppelklick", "double"], ["Mitte", "middle"]]}],
     previousStatement: null,
     nextStatement: null,
@@ -528,6 +529,60 @@ async function captureReference(btn, blockId) {
     }
 }
 
+async function showTemplatePicker(blockId) {
+    const actions = document.getElementById("wizardActions");
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Gespeicherte Vorlage");
+    select.append(new Option("Lade Vorlagen …", ""));
+    const preview = document.createElement("img");
+    preview.alt = "Vorschau";
+    preview.style.cssText = "height:40px;max-width:140px;border:1px solid #cbd5e1;border-radius:4px;object-fit:contain";
+    preview.hidden = true;
+    const use = document.createElement("button");
+    use.textContent = "Vorlage verwenden";
+    const del = document.createElement("button");
+    del.textContent = "Löschen";
+    del.className = "danger";
+    let templates = [];
+    const current = () => templates.find(t => t.name === select.value);
+    const update = () => {
+        const t = current();
+        if (t) {
+            preview.src = "/api/wizard/images/" + encodeURIComponent(t.name);
+            preview.hidden = false;
+        } else {
+            preview.hidden = true;
+        }
+    };
+    use.onclick = () => { const t = current(); if (t) fillSelectedField(t.path, blockId, "IMAGE"); };
+    del.onclick = async () => {
+        const t = current();
+        if (!t) return;
+        try {
+            await api("/api/wizard/images/" + encodeURIComponent(t.name), {method: "DELETE"});
+            notify("Vorlage gelöscht: " + t.name, {kind: "success"});
+            await load();
+        } catch (e) {
+            notify("Vorlage nicht gelöscht: " + e.message, {kind: "error"});
+        }
+    };
+    select.onchange = update;
+    const load = async () => {
+        try {
+            const res = await api("/api/wizard/images");
+            templates = res.images || [];
+            select.replaceChildren();
+            if (!templates.length) select.append(new Option("Keine Vorlagen gespeichert", ""));
+            for (const t of templates) select.append(new Option(t.name, t.name));
+        } catch (e) {
+            select.replaceChildren(new Option("Vorlagen nicht verfügbar", ""));
+        }
+        update();
+    };
+    actions.append(select, use, del, preview);
+    await load();
+}
+
 async function captureArea(btn, blockId) {
     const label = btn.textContent;
     btn.disabled = true;
@@ -606,7 +661,10 @@ function updateWizard() {
         const btn = document.createElement("button");
         btn.textContent = "Referenzbild aufnehmen";
         btn.onclick = () => captureReference(btn, wizardBlockId);
-        actions.append(btn);
+        const pick = document.createElement("button");
+        pick.textContent = "Gespeicherte Vorlage wählen";
+        pick.onclick = () => showTemplatePicker(wizardBlockId);
+        actions.append(btn, pick);
     } else if (kind === "area") {
         title.textContent = "Assistent: OCR-Bereich";
         info.textContent = "Leeres Bereichsfeld = ganzer Bildschirm. Für einen Ausschnitt: Maus auf die linke obere Ecke, F8 drücken; dann auf die rechte untere Ecke, F8 drücken.";

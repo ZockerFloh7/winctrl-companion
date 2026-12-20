@@ -177,6 +177,49 @@ class WizardEndpointTests(unittest.TestCase):
         self.assertEqual(r.status_code, 403)
         capture.assert_not_called()
 
+    def test_template_list_endpoint(self):
+        images = [{"name": "vorlage_a.png", "path": r"C:\WinCtrl\data\images\vorlage_a.png", "modified": 1.0}]
+        with patch("vision.list_references", return_value=images) as listed:
+            r = self.client.get("/api/wizard/images", base_url=self.base)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json(), {"ok": True, "images": images})
+        listed.assert_called_once_with(app.store.DATA)
+
+    def test_template_file_endpoint(self):
+        import tempfile
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        folder = Path(temp.name) / "images"
+        folder.mkdir()
+        (folder / "vorlage_a.png").write_bytes(b"\x89PNG-bild")
+        with patch.object(app.store, "DATA", Path(temp.name)):
+            r = self.client.get("/api/wizard/images/vorlage_a.png", base_url=self.base)
+            missing = self.client.get("/api/wizard/images/fehlt.png", base_url=self.base)
+            bad = self.client.get("/api/wizard/images/notiz.txt", base_url=self.base)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data, b"\x89PNG-bild")
+        self.assertEqual(r.headers["Content-Type"], "image/png")
+        self.assertEqual(r.headers["Cache-Control"], "no-store")
+        self.assertEqual(missing.status_code, 404)
+        self.assertEqual(bad.status_code, 404)
+
+    def test_template_delete_endpoint(self):
+        import tempfile
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        folder = Path(temp.name) / "images"
+        folder.mkdir()
+        (folder / "vorlage_a.png").write_bytes(b"x")
+        with patch.object(app.store, "DATA", Path(temp.name)):
+            denied = self.client.delete("/api/wizard/images/vorlage_a.png", base_url=self.base)
+            r = self.client.delete("/api/wizard/images/vorlage_a.png", headers=self.headers, base_url=self.base)
+            again = self.client.delete("/api/wizard/images/vorlage_a.png", headers=self.headers, base_url=self.base)
+        self.assertEqual(denied.status_code, 403)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json(), {"ok": True})
+        self.assertFalse((folder / "vorlage_a.png").exists())
+        self.assertEqual(again.status_code, 404)
+
     def test_editor_has_wizard_bar(self):
         with patch("app.find", return_value={"id": "a1", "name": "Test", "blockly": {}, "timeout_minutes": None}):
             r = self.client.get("/editor/a1", base_url=self.base)

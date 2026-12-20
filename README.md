@@ -149,9 +149,10 @@ Assistentenleiste „Referenzbild aufnehmen“ wählen. Die Maus auf die linke
 obere Ecke legen und F8 drücken, dann auf die rechte untere Ecke und wieder
 F8. Das Bild wird als PNG unter `%LOCALAPPDATA%\WinCtrl\data\images`
 gespeichert (im Quellbetrieb unter `data\images`). Der Pfad wird automatisch
-in den Block eingetragen. Die Erkennung vergleicht mit einer Ähnlichkeit
-(Konfidenz) von 0,9. Die Bildschirmaufnahme braucht dieselbe Windows-Skalierung
-wie beim Aufnehmen.
+in den Block eingetragen. Die Konfidenz ist pro Block einstellbar (0,1 bis 1,
+Standard 0,9). Über „Gespeicherte Vorlage wählen“ lassen sich vorhandene
+Vorlagen ansehen, verwenden und löschen. Die Bildschirmaufnahme braucht
+dieselbe Windows-Skalierung wie beim Aufnehmen.
 
 Die Bilderkennung nutzt OpenCV (`opencv-python-headless`). Das vergrößert die
 EXE.

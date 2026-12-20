@@ -181,9 +181,9 @@ class ExecutorTests(unittest.TestCase):
         r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
         with patch('winctrl_extensions.vision.locate', return_value=(10, 20)) as locate:
             self.assertTrue(r.value(block('winctrl_image_exists', IMAGE='vorlage.png', SCREEN='primary')))
-            locate.assert_called_with('vorlage.png', 'primary')
+            locate.assert_called_with('vorlage.png', 'primary', 0.9)
             self.assertEqual(r.value(block('winctrl_image_position', IMAGE='vorlage.png')), '10,20')
-            locate.assert_called_with('vorlage.png', 'all')
+            locate.assert_called_with('vorlage.png', 'all', 0.9)
         with patch('winctrl_extensions.vision.locate', return_value=None):
             self.assertFalse(r.value(block('winctrl_image_exists', IMAGE='vorlage.png')))
             self.assertEqual(r.value(block('winctrl_image_position', IMAGE='vorlage.png')), '')
@@ -191,10 +191,28 @@ class ExecutorTests(unittest.TestCase):
     def test_click_image(self):
         with patch('winctrl_extensions.vision.locate', return_value=(50, 60)) as locate:
             self.run_plan(block('winctrl_click_image', IMAGE='vorlage.png', BUTTON='left'))
-            locate.assert_called_with('vorlage.png', 'all')
+            locate.assert_called_with('vorlage.png', 'all', 0.9)
             self.gui.moveTo.assert_called_once_with(50, 60)
             self.gui.click.assert_called_once_with(button='left')
             self.assertIn(('INFO', 'Bild gefunden bei 50,60: vorlage.png'), self.logs)
+
+    def test_image_confidence_setting(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        with patch('winctrl_extensions.vision.locate', return_value=(1, 2)) as locate:
+            self.assertTrue(r.value(block('winctrl_image_exists', IMAGE='vorlage.png', CONFIDENCE='0.75')))
+            locate.assert_called_with('vorlage.png', 'all', 0.75)
+        with patch('winctrl_extensions.vision.locate', return_value=(1, 2)) as locate:
+            self.run_plan(block('winctrl_click_image', IMAGE='vorlage.png', CONFIDENCE='0.5'))
+            locate.assert_called_with('vorlage.png', 'all', 0.5)
+
+    def test_image_confidence_invalid(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        for value in ('0', '1.5', 'nan', 'abc', '-0.2'):
+            with self.subTest(value=value):
+                with patch('winctrl_extensions.vision.locate') as locate:
+                    with self.assertRaisesRegex(ValueError, 'Konfidenz'):
+                        r.value(block('winctrl_image_exists', IMAGE='vorlage.png', CONFIDENCE=value))
+                locate.assert_not_called()
 
     def test_click_image_double(self):
         with patch('winctrl_extensions.vision.locate', return_value=(50, 60)):
