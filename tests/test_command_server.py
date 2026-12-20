@@ -12,6 +12,9 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import app
+import api_actions
+import command_server
+import job_runtime
 
 TOKEN = "test-token"
 
@@ -25,7 +28,7 @@ class ScreenshotEndpointTests(unittest.TestCase):
         reader = patch("app.store.read", side_effect=lambda name, default: self.record if name == app.LAST_SCREENSHOT_FILE else default)
         reader.start()
         self.addCleanup(reader.stop)
-        self.server = app.CommandServer(("127.0.0.1", 0), app.Handler)
+        self.server = command_server.CommandServer(("127.0.0.1", 0), command_server.Handler)
         self.server.config = {"token": TOKEN, "ip_whitelist_enabled": False, "ip_whitelist": []}
         thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         thread.start()
@@ -85,6 +88,17 @@ class ScreenshotEndpointTests(unittest.TestCase):
         self.assertEqual(status, 404)
         self.assertNotIn(b"token", body)
 
+    def test_security_headers_on_json_and_screenshot(self):
+        status, headers, _ = self.get("/ping")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(headers["X-Frame-Options"], "DENY")
+        self.write_image("shot.png", b"\x89PNG")
+        status, headers, _ = self.get("/screenshot/last")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(headers["X-Frame-Options"], "DENY")
+
     def run_action(self, takes_screenshot):
         action = {"id": "a1", "name": "Bild", "trigger": "/bild", "enabled": True, "blockly": {}}
 
@@ -93,13 +107,13 @@ class ScreenshotEndpointTests(unittest.TestCase):
                 self.write_image("shot.png", b"neu")
                 with open(os.path.join(self.dir, app.LAST_SCREENSHOT_FILE), "w", encoding="utf-8") as f:
                     json.dump(self.record, f)
-            with app.jobs_lock:
-                app.jobs[jid].update(state="done", return_value="fertig")
-            with app.active_process_lock:
-                app.active_job_id = None
+            with job_runtime.jobs_lock:
+                job_runtime.jobs[jid].update(state="done", return_value="fertig")
+            with job_runtime.active_process_lock:
+                job_runtime.active_job_id = None
 
         with patch("app.store.actions", return_value=[action]), patch("app.store.DATA", Path(self.dir)), \
-                patch("app.run_worker_process", side_effect=fake_worker):
+                patch("job_runtime.run_worker_process", side_effect=fake_worker):
             status, _, body = self.get("/bild")
         self.assertEqual(status, 200)
         return json.loads(body)
@@ -118,7 +132,7 @@ class ScreenshotEndpointTests(unittest.TestCase):
     def test_trigger_is_reserved(self):
         action = {"id": "1", "name": "Bild", "trigger": "/screenshot/last", "enabled": True, "blockly": {}}
         with self.assertRaisesRegex(ValueError, "reserviert"):
-            app.validate(action, [])
+            api_actions.validate(action, [])
 
 
 class TestRunStateTests(unittest.TestCase):
@@ -128,8 +142,8 @@ class TestRunStateTests(unittest.TestCase):
         self.client = app.app.test_client()
         self.headers = {"X-WinCtrl-Key": app.ADMIN_KEY}
         self.base = "http://127.0.0.1:5050"
-        old_job = app.active_job_id
-        self.addCleanup(setattr, app, "active_job_id", old_job)
+        old_job = job_runtime.active_job_id
+        self.addCleanup(setattr, job_runtime, "active_job_id", old_job)
 
     def test_timeout_from_request_is_used_without_saving(self):
         saved = {"id": "a1", "name": "Bild", "trigger": "/bild", "enabled": True,
@@ -138,11 +152,11 @@ class TestRunStateTests(unittest.TestCase):
 
         def fake_worker(jid, action, config, source):
             captured.update(action)
-            with app.active_process_lock:
-                app.active_job_id = None
+            with job_runtime.active_process_lock:
+                job_runtime.active_job_id = None
 
         with patch("app.store.actions", side_effect=lambda: [dict(saved)]), \
-                patch("app.run_worker_process", side_effect=fake_worker), \
+                patch("job_runtime.run_worker_process", side_effect=fake_worker), \
                 patch("app.store.write") as write:
             r = self.client.post("/api/actions/a1/test", base_url=self.base, headers=self.headers,
                                  json={"timeout_minutes": 7, "blockly": {"blocks": {"blocks": ["neu"]}}})
@@ -151,23 +165,23 @@ class TestRunStateTests(unittest.TestCase):
         self.assertEqual(captured["blockly"], {"blocks": {"blocks": ["neu"]}})
         self.assertEqual(saved["timeout_minutes"], 1)
         write.assert_not_called()
-        app.jobs.pop(r.get_json()["id"], None)
+        job_runtime.jobs.pop(r.get_json()["id"], None)
 
 
 class TrayStatusTests(unittest.TestCase):
     def setUp(self):
-        old_job = app.active_job_id
-        self.addCleanup(setattr, app, "active_job_id", old_job)
-        self.addCleanup(lambda: app.jobs.pop("tray-job", None))
+        old_job = job_runtime.active_job_id
+        self.addCleanup(setattr, job_runtime, "active_job_id", old_job)
+        self.addCleanup(lambda: job_runtime.jobs.pop("tray-job", None))
 
     def test_idle_shows_ready(self):
-        app.active_job_id = None
+        job_runtime.active_job_id = None
         self.assertEqual(app.tray_status_text(), "WinCtrl – bereit")
 
     def test_running_shows_action_name(self):
-        with app.jobs_lock:
-            app.jobs["tray-job"] = {"action_id": "a1", "state": "running"}
-        app.active_job_id = "tray-job"
+        with job_runtime.jobs_lock:
+            job_runtime.jobs["tray-job"] = {"action_id": "a1", "state": "running"}
+        job_runtime.active_job_id = "tray-job"
         with patch("app.store.actions", return_value=[{"id": "a1", "name": "Netflix"}]):
             self.assertEqual(app.tray_status_text(), "WinCtrl – Netflix läuft")
 

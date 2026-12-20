@@ -199,7 +199,7 @@ class WizardEndpointTests(unittest.TestCase):
         self.assertEqual(again.status_code, 404)
 
     def test_editor_has_wizard_bar(self):
-        with patch("app.find", return_value={"id": "a1", "name": "Test", "blockly": {}, "timeout_minutes": None}):
+        with patch("api_actions.find", return_value={"id": "a1", "name": "Test", "blockly": {}, "timeout_minutes": None}):
             r = self.client.get("/editor/a1", base_url=self.base)
         self.assertEqual(r.status_code, 200)
         self.assertIn(b'id="wizardBar"', r.data)

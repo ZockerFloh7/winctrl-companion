@@ -56,6 +56,7 @@ SCREENSHOT_FORMATS = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".bmp": "B
 SCREENSHOT_CONTENT_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".bmp": "image/bmp"}
 # Pointer to the newest screenshot in the data folder; read by GET /screenshot/last.
 LAST_SCREENSHOT_FILE = "last_screenshot.json"
+SCREENSHOT_LAST_PATH = "/screenshot/last"
 
 
 def replace_with_retry(source, target, attempts=20, delay=0.05):
