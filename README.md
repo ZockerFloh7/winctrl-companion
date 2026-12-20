@@ -15,6 +15,7 @@ Blockly zusammengestellt.
 - Programme starten (auf Wunsch unsichtbar ohne Konsolenfenster, z. B. für Skripte) und Webseiten öffnen
 - Tastatur-, Maus-, Fenster- und Medienaktionen
 - Screenshots ohne externes Programm, Abruf des letzten Bildes per HTTP
+- Bilderkennung: Referenzbild auf dem Bildschirm suchen, anklicken oder darauf warten
 - Aktionen testen, Logs anzeigen und Rückgabewerte senden
 - Aktionszeitlimit und manueller Abbruch des Aktions-Workers
 - Optionaler Autostart bei der Windows-Anmeldung
@@ -132,6 +133,27 @@ im ioBroker-Dateispeicher unter `winctrl.0/screenshot.png` ab.
 
 Hinweis: Bei gesperrtem PC oder ohne aktive Windows-Sitzung schlägt der
 Screenshot fehl, die Aktion meldet dann einen Fehler.
+
+## Bilderkennung
+
+Die Kategorie „Bilderkennung“ enthält vier Blöcke:
+
+- „Bild gefunden“: liefert wahr oder falsch.
+- „Position von Bild (X,Y)“: liefert die Mitte des gefundenen Bildes als `X,Y`.
+- „Warten bis Bild erscheint“: wartet bis das Bild auf dem Bildschirm ist, sonst Fehler nach Ablauf der Wartezeit.
+- „Auf Bild klicken“: sucht das Bild und klickt auf seine Mitte (links, rechts, Doppelklick, Mitte).
+
+Referenzbild aufnehmen: Im Editor einen Bildblock anklicken. In der
+Assistentenleiste „Referenzbild aufnehmen“ wählen. Die Maus auf die linke
+obere Ecke legen und F8 drücken, dann auf die rechte untere Ecke und wieder
+F8. Das Bild wird als PNG unter `%LOCALAPPDATA%\WinCtrl\data\images`
+gespeichert (im Quellbetrieb unter `data\images`). Der Pfad wird automatisch
+in den Block eingetragen. Die Erkennung vergleicht mit einer Ähnlichkeit
+(Konfidenz) von 0,9. Die Bildschirmaufnahme braucht dieselbe Windows-Skalierung
+wie beim Aufnehmen.
+
+Die Bilderkennung nutzt OpenCV (`opencv-python-headless`). Das vergrößert die
+EXE.
 
 ## Datenspeicherung
 

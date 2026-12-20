@@ -124,6 +124,7 @@ const toolbox = {
         cat("Maus", ["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click", "winctrl_scroll"]),
         cat("Abfragen", ["winctrl_window_exists", "winctrl_file_exists", "winctrl_clipboard"]),
         cat("Bildschirm", ["winctrl_screenshot", "winctrl_screenshot_path"]),
+        cat("Bilderkennung", ["winctrl_image_exists", "winctrl_image_position", "winctrl_wait_image", "winctrl_click_image"]),
         cat("Medien", ["winctrl_media"]),
         cat("System", ["winctrl_wait", "winctrl_lock_pc", "winctrl_shutdown_pc"])
     ]
@@ -339,6 +340,9 @@ function init() {
     };
     filterDigitsOnly(document.getElementById("scriptTimeout"));
     window.addEventListener("resize", () => Blockly.svgResize(workspace));
+    workspace.addChangeListener(e => {
+        if (e && ["selected", "create", "delete"].includes(e.type)) updateWizard();
+    });
 }
 
 
@@ -359,11 +363,207 @@ function addBlocks(category, types) {
     const c=toolbox.contents.find(c=>c.name===category);
     for(const type of types) c.contents.push({kind:"block",type});
 }
-addBlocks("Maus",["winctrl_double_click"]);
+definitions.push({
+    type: "winctrl_mouse_click_at",
+    message0: "Maus bewegen zu X,Y %1 und klicken %2",
+    args0: [
+        {type: "field_input", name: "VALUE", text: "500,400"},
+        {type: "field_dropdown", name: "BUTTON", options: [["Links", "left"], ["Rechts", "right"], ["Doppelklick", "double"], ["Mitte", "middle"]]}
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 260,
+    tooltip: "Bewegt die Maus zu X,Y und klickt dort."
+});
+addBlocks("Maus",["winctrl_double_click","winctrl_mouse_click_at"]);
+function imageArgs() {
+    return [
+        {type: "field_input", name: "IMAGE", text: "%LOCALAPPDATA%\\WinCtrl\\data\\images\\vorlage.png"},
+        {type: "field_dropdown", name: "SCREEN", options: [["Alle Monitore", "all"], ["Hauptmonitor", "primary"], ["Zweiter Monitor", "secondary"]]}
+    ];
+}
+const IMAGE_TOOLTIP = "Referenzbild (.png, .jpg oder .bmp). Am besten mit dem Assistenten aufnehmen: Block auswählen, dann zwei Ecken mit F8 markieren.";
+definitions.push({
+    type: "winctrl_image_exists",
+    message0: "Bild gefunden %1 Bildschirm %2",
+    args0: imageArgs(),
+    output: "Boolean",
+    colour: 200,
+    tooltip: IMAGE_TOOLTIP
+});
+definitions.push({
+    type: "winctrl_image_position",
+    message0: "Position von Bild (X,Y) %1 Bildschirm %2",
+    args0: imageArgs(),
+    output: "String",
+    colour: 200,
+    tooltip: IMAGE_TOOLTIP
+});
+definitions.push({
+    type: "winctrl_wait_image",
+    message0: "Warten bis Bild erscheint %1 Bildschirm %2 maximal %3 Sekunden",
+    args0: [...imageArgs(), {type: "field_number", name: "SECONDS", value: 10, min: 0, max: 7200}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 200,
+    tooltip: IMAGE_TOOLTIP
+});
+definitions.push({
+    type: "winctrl_click_image",
+    message0: "Auf Bild klicken %1 Bildschirm %2 Maustaste %3",
+    args0: [...imageArgs(), {type: "field_dropdown", name: "BUTTON", options: [["Links", "left"], ["Rechts", "right"], ["Doppelklick", "double"], ["Mitte", "middle"]]}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 260,
+    tooltip: IMAGE_TOOLTIP
+});
 addBlocks("Programme",["winctrl_close_window","winctrl_minimize_window","winctrl_maximize_window","winctrl_wait_window","winctrl_if_process"]);
 addBlocks("Abfragen",["winctrl_process_running"]);
 addBlocks("Medien",["winctrl_volume","winctrl_mute","winctrl_media_next","winctrl_media_previous"]);
 addBlocks("Schleifen",["winctrl_loop","controls_flow_statements"]);
+
+// Editor wizards: read mouse coordinates and window titles for the selected block.
+const wizardPointBlocks = new Set(["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click_at"]);
+const wizardWindowBlocks = new Set([
+    "winctrl_focus_window", "winctrl_close_window", "winctrl_minimize_window",
+    "winctrl_maximize_window", "winctrl_wait_window", "winctrl_window_exists"
+]);
+const wizardImageBlocks = new Set([
+    "winctrl_image_exists", "winctrl_image_position", "winctrl_wait_image", "winctrl_click_image"
+]);
+let wizardBlockId = null;
+let wizardTimer = null;
+
+function wizardSelectedBlock() {
+    return (typeof Blockly !== "undefined" && Blockly.getSelected) ? Blockly.getSelected() : null;
+}
+
+function wizardKind(block) {
+    if (!block) return null;
+    if (wizardPointBlocks.has(block.type)) return "point";
+    if (wizardWindowBlocks.has(block.type)) return "window";
+    if (wizardImageBlocks.has(block.type)) return "image";
+    return null;
+}
+
+function fillSelectedField(value, blockId, fieldName="VALUE") {
+    const block = wizardSelectedBlock();
+    if (!block || (blockId && block.id !== blockId)) {
+        return notify("Blockauswahl hat sich geändert. Wert nicht übernommen.", {kind: "warning"});
+    }
+    const field = block.getField(fieldName);
+    if (!field) return notify("Dieser Block hat kein passendes Feld.", {kind: "error"});
+    field.setValue(String(value));
+    notify("Wert übernommen: " + value, {kind: "success"});
+}
+
+function stopWizardTimer() {
+    if (wizardTimer) { clearInterval(wizardTimer); wizardTimer = null; }
+}
+
+async function capturePointer(btn, blockId) {
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Warte auf F8 …";
+    try {
+        const p = await api("/api/wizard/pointer/capture", jsonRequest("POST", {}));
+        fillSelectedField(`${p.x},${p.y}`, blockId);
+    } catch (e) {
+        notify("Position nicht aufgenommen: " + e.message, {kind: "error"});
+    } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+    }
+}
+
+async function captureReference(btn, blockId) {
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Warte auf 2× F8 …";
+    try {
+        const res = await api("/api/wizard/image/capture", jsonRequest("POST", {}));
+        fillSelectedField(res.path, blockId, "IMAGE");
+    } catch (e) {
+        notify("Referenzbild nicht aufgenommen: " + e.message, {kind: "error"});
+    } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+    }
+}
+
+async function showWindowPicker(blockId) {
+    const actions = document.getElementById("wizardActions");
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Offenes Fenster");
+    select.append(new Option("Lade Fenster …", ""));
+    const use = document.createElement("button");
+    use.textContent = "Titel übernehmen";
+    use.onclick = () => { if (select.value) fillSelectedField(select.value, blockId); };
+    actions.replaceChildren(select, use);
+    try {
+        const res = await api("/api/wizard/windows");
+        const titles = res.titles || [];
+        select.replaceChildren();
+        if (!titles.length) select.append(new Option("Keine Fenster gefunden", ""));
+        for (const title of titles) select.append(new Option(title, title));
+    } catch (e) {
+        actions.replaceChildren();
+        notify("Fensterliste nicht verfügbar: " + e.message, {kind: "error"});
+    }
+}
+
+function updateWizard() {
+    const bar = document.getElementById("wizardBar");
+    if (!bar) return;
+    stopWizardTimer();
+    const block = wizardSelectedBlock();
+    const kind = wizardKind(block);
+    if (!kind) {
+        wizardBlockId = null;
+        bar.hidden = true;
+        return;
+    }
+    wizardBlockId = block.id;
+    bar.hidden = false;
+    const title = document.getElementById("wizardTitle");
+    const info = document.getElementById("wizardInfo");
+    const actions = document.getElementById("wizardActions");
+    const live = document.createElement("span");
+    actions.replaceChildren();
+    info.replaceChildren();
+    if (kind === "point") {
+        title.textContent = "Assistent: Mausposition";
+        info.append("Maus auf die Zielstelle stellen, dann F8 drücken. ", live);
+        const btn = document.createElement("button");
+        btn.textContent = "Position mit F8 aufnehmen";
+        btn.onclick = () => capturePointer(btn, wizardBlockId);
+        actions.append(btn);
+        const tick = async () => {
+            try {
+                const p = await api("/api/wizard/pointer");
+                live.textContent = `Aktuell: X=${p.x}, Y=${p.y}`;
+            } catch (e) {
+                live.textContent = "";
+            }
+        };
+        tick();
+        wizardTimer = setInterval(tick, 400);
+    } else if (kind === "image") {
+        title.textContent = "Assistent: Bilderkennung";
+        info.textContent = "Referenzbild aufnehmen: Maus auf die linke obere Ecke, F8 drücken; dann auf die rechte untere Ecke, F8 drücken. Das Bild wird automatisch gespeichert.";
+        const btn = document.createElement("button");
+        btn.textContent = "Referenzbild aufnehmen";
+        btn.onclick = () => captureReference(btn, wizardBlockId);
+        actions.append(btn);
+    } else {
+        title.textContent = "Assistent: Fenstertitel";
+        info.textContent = "Der Titel wird als „enthält“ verglichen. Ein Stück des Titels reicht.";
+        const btn = document.createElement("button");
+        btn.textContent = "Offene Fenster anzeigen";
+        btn.onclick = () => showWindowPicker(wizardBlockId);
+        actions.append(btn);
+    }
+}
 
 async function initStoreAppBlock() {
     const definition = {

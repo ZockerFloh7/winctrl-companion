@@ -3,6 +3,8 @@ import math
 import os
 import time
 
+import vision
+
 class LoopFlow(Exception):
     def __init__(self, mode):
         self.mode = mode
@@ -187,6 +189,12 @@ def extend_runner(Base):
             if b and b.get("type") == "winctrl_screenshot_path":
                 self.check()
                 return self.last_screenshot
+            if b and b.get("type") in ("winctrl_image_exists", "winctrl_image_position"):
+                self.check()
+                point = vision.locate(self.field(b, "IMAGE"), self.field(b, "SCREEN", "all"))
+                if b["type"] == "winctrl_image_exists":
+                    return point is not None
+                return f"{point[0]},{point[1]}" if point else ""
             return super().value(b)
 
         def sequence(self, b):
@@ -300,6 +308,32 @@ def extend_runner(Base):
             elif t in ("winctrl_media_next", "winctrl_media_previous"):
                 import pyautogui
                 pyautogui.press("nexttrack" if t.endswith("next") else "prevtrack")
+            elif t == "winctrl_wait_image":
+                image = self.field(b, "IMAGE")
+                seconds = float(self.field(b, "SECONDS", 10))
+                if not math.isfinite(seconds) or seconds < 0:
+                    raise ValueError("Bild-Wartezeit muss eine endliche Zahl ab 0 sein.")
+                screen = self.field(b, "SCREEN", "all")
+                end = time.monotonic() + seconds
+                while True:
+                    self.check()
+                    if vision.locate(image, screen) is not None:
+                        self.emit("INFO", f"Bild gefunden: {image}")
+                        return
+                    if time.monotonic() >= end:
+                        raise TimeoutError(f"Bild nicht gefunden nach {seconds:g} Sekunden: {image}")
+                    self.wait(min(0.25, max(0, end - time.monotonic())))
+            elif t == "winctrl_click_image":
+                from executor import mouse_click
+                import pyautogui
+                image = self.field(b, "IMAGE")
+                screen = self.field(b, "SCREEN", "all")
+                point = vision.locate(image, screen)
+                if point is None:
+                    raise ValueError("Bild nicht gefunden: " + str(image))
+                self.emit("INFO", f"Bild gefunden bei {point[0]},{point[1]}: {image}")
+                pyautogui.moveTo(point[0], point[1])
+                mouse_click(pyautogui, self.field(b, "BUTTON", "left"))
             else:
                 return super().perform(b)
     return ExtendedRunner

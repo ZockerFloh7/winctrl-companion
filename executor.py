@@ -19,6 +19,21 @@ MEDIA = dict(
 )
 
 
+def parse_point(value):
+    x, y = str(value).split(",")
+    return int(x), int(y)
+
+
+def mouse_click(p, button):
+    button = str(button)
+    if button == "double":
+        p.doubleClick()
+    elif button in ("left", "right", "middle"):
+        p.click(button=button)
+    else:
+        raise ValueError("Unbekannte Maustaste")
+
+
 def hidden_process_options():
     """Popen options that start a program without any window.
 
@@ -251,18 +266,17 @@ class Runner:
             elif t == "winctrl_media":
                 p.press(MEDIA[value])
             elif t in ("winctrl_mouse_move", "winctrl_mouse_drag"):
-                x, y = str(value).split(",")
+                x, y = parse_point(value)
                 if t == "winctrl_mouse_move":
-                    p.moveTo(int(x), int(y))
+                    p.moveTo(x, y)
                 else:
-                    p.dragTo(int(x), int(y), duration=0.5)
+                    p.dragTo(x, y, duration=0.5)
             elif t == "winctrl_mouse_click":
-                if value == "double":
-                    p.doubleClick()
-                elif value in ("left", "right", "middle"):
-                    p.click(button=value)
-                else:
-                    raise ValueError("Unbekannte Maustaste")
+                mouse_click(p, value)
+            elif t == "winctrl_mouse_click_at":
+                x, y = parse_point(value)
+                p.moveTo(x, y)
+                mouse_click(p, self.field(b, "BUTTON", "left"))
             elif t == "winctrl_scroll":
                 p.scroll(int(value))
             elif t == "winctrl_focus_window":

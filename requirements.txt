@@ -4,5 +4,6 @@ PyAutoGUI>=0.9.54,<1
 pyperclip>=1.9,<2
 pystray>=0.19.5,<1
 Pillow>=10,<13
+opencv-python-headless>=4.8,<5
 psutil>=6,<8
 pycaw==20260927

@@ -159,6 +159,71 @@ class ExecutorTests(unittest.TestCase):
         self.run_plan(block('winctrl_mouse_click', 'double'))
         self.gui.doubleClick.assert_called_once()
 
+    def test_mouse_click_at(self):
+        for button, method in [('left', 'click'), ('right', 'click'), ('middle', 'click'), ('double', 'doubleClick')]:
+            with self.subTest(button=button):
+                for name in ('moveTo', 'click', 'doubleClick'):
+                    getattr(self.gui, name).reset_mock()
+                self.run_plan(block('winctrl_mouse_click_at', '50,60', BUTTON=button))
+                self.gui.moveTo.assert_called_once_with(50, 60)
+                if method == 'click':
+                    self.gui.click.assert_called_once_with(button=button)
+                else:
+                    self.gui.doubleClick.assert_called_once()
+
+    def test_mouse_click_at_invalid_button(self):
+        with self.assertRaisesRegex(ValueError, 'Unbekannte Maustaste'):
+            self.run_plan(block('winctrl_mouse_click_at', '50,60', BUTTON='side'))
+        self.gui.moveTo.assert_called_once_with(50, 60)
+        self.gui.click.assert_not_called()
+
+    def test_image_exists_and_position(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        with patch('winctrl_extensions.vision.locate', return_value=(10, 20)) as locate:
+            self.assertTrue(r.value(block('winctrl_image_exists', IMAGE='vorlage.png', SCREEN='primary')))
+            locate.assert_called_with('vorlage.png', 'primary')
+            self.assertEqual(r.value(block('winctrl_image_position', IMAGE='vorlage.png')), '10,20')
+            locate.assert_called_with('vorlage.png', 'all')
+        with patch('winctrl_extensions.vision.locate', return_value=None):
+            self.assertFalse(r.value(block('winctrl_image_exists', IMAGE='vorlage.png')))
+            self.assertEqual(r.value(block('winctrl_image_position', IMAGE='vorlage.png')), '')
+
+    def test_click_image(self):
+        with patch('winctrl_extensions.vision.locate', return_value=(50, 60)) as locate:
+            self.run_plan(block('winctrl_click_image', IMAGE='vorlage.png', BUTTON='left'))
+            locate.assert_called_with('vorlage.png', 'all')
+            self.gui.moveTo.assert_called_once_with(50, 60)
+            self.gui.click.assert_called_once_with(button='left')
+            self.assertIn(('INFO', 'Bild gefunden bei 50,60: vorlage.png'), self.logs)
+
+    def test_click_image_double(self):
+        with patch('winctrl_extensions.vision.locate', return_value=(50, 60)):
+            self.run_plan(block('winctrl_click_image', IMAGE='vorlage.png', BUTTON='double', SCREEN='primary'))
+        self.gui.doubleClick.assert_called_once()
+        self.gui.click.assert_not_called()
+
+    def test_click_image_not_found(self):
+        with patch('winctrl_extensions.vision.locate', return_value=None):
+            with self.assertRaisesRegex(ValueError, 'Bild nicht gefunden'):
+                self.run_plan(block('winctrl_click_image', IMAGE='vorlage.png'))
+        self.gui.moveTo.assert_not_called()
+
+    def test_wait_image_found(self):
+        with patch('winctrl_extensions.vision.locate', return_value=(1, 2)):
+            self.run_plan(block('winctrl_wait_image', IMAGE='vorlage.png', SECONDS=5, SCREEN='all'))
+        self.assertIn(('INFO', 'Bild gefunden: vorlage.png'), self.logs)
+
+    def test_wait_image_timeout(self):
+        with patch('winctrl_extensions.vision.locate', return_value=None):
+            with self.assertRaisesRegex(TimeoutError, 'Bild nicht gefunden nach 0 Sekunden: vorlage.png'):
+                self.run_plan(block('winctrl_wait_image', IMAGE='vorlage.png', SECONDS=0))
+
+    def test_wait_image_invalid_seconds(self):
+        for value in ('-1', 'nan', 'inf'):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, 'endliche Zahl'):
+                    self.run_plan(block('winctrl_wait_image', IMAGE='vorlage.png', SECONDS=value))
+
     def test_double_click_block(self):
         self.run_plan(block('winctrl_double_click'))
         self.gui.doubleClick.assert_called_once_with(interval=0.1)

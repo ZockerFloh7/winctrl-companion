@@ -22,6 +22,8 @@ from waitress import create_server
 import storage as store
 import store_apps
 import autostart
+import wizards
+import vision
 from executor import execute_plan
 import network_policy
 from version import __version__
@@ -171,6 +173,46 @@ def store_app_list():
     except Exception as e:
         logging.warning("Store-Apps konnten nicht geladen werden: %s", e)
         return jsonify(apps=[], error=str(e))
+
+
+@app.get("/api/wizard/pointer")
+def wizard_pointer():
+    try:
+        x, y = wizards.pointer_position()
+        return jsonify(ok=True, x=x, y=y)
+    except Exception as e:
+        return jsonify(error=str(e)), 500
+
+
+@app.post("/api/wizard/pointer/capture")
+def wizard_pointer_capture():
+    try:
+        x, y = wizards.wait_for_f8()
+        return jsonify(ok=True, x=x, y=y)
+    except TimeoutError as e:
+        return jsonify(error=str(e)), 408
+    except Exception as e:
+        return jsonify(error=str(e)), 500
+
+
+@app.get("/api/wizard/windows")
+def wizard_windows():
+    try:
+        return jsonify(ok=True, titles=wizards.window_titles())
+    except Exception as e:
+        return jsonify(error=str(e)), 500
+
+
+@app.post("/api/wizard/image/capture")
+def wizard_image_capture():
+    try:
+        return jsonify(ok=True, path=vision.capture_reference(store.DATA))
+    except TimeoutError as e:
+        return jsonify(error=str(e)), 408
+    except ValueError as e:
+        return jsonify(error=str(e)), 400
+    except Exception as e:
+        return jsonify(error=str(e)), 500
 
 
 @app.post("/api/actions")
