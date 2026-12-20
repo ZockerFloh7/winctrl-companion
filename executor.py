@@ -60,6 +60,8 @@ class Runner:
         self.settings = settings
         self.emit = emit
         self.variables = {}
+        raw_params = action.get("params")
+        self.params = {str(k): str(v) for k, v in raw_params.items()} if isinstance(raw_params, dict) else {}
         self.return_value = ""
         try:
             val = action.get("timeout_minutes")
@@ -120,6 +122,11 @@ class Runner:
             return None
         if t == "variables_get":
             return self.variables.get(self.variable(b), 0)
+        if t == "winctrl_param":
+            name = str(f("NAME", "")).strip()
+            if not name:
+                raise ValueError("Parameterblock: Name fehlt")
+            return self.params.get(name, str(f("DEFAULT", "")))
         if t == "logic_negate":
             return not v("BOOL")
         if t == "logic_operation":

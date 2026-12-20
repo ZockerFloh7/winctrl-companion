@@ -10,6 +10,7 @@ from flask import Flask, jsonify, render_template, request
 from waitress import create_server
 
 import api_actions
+import api_backup
 import api_runs
 import api_settings
 import api_wizard
@@ -86,6 +87,7 @@ def error(error):
 
 
 app.register_blueprint(api_actions.bp)
+app.register_blueprint(api_backup.bp)
 app.register_blueprint(api_runs.bp)
 app.register_blueprint(api_settings.bp)
 app.register_blueprint(api_wizard.bp)

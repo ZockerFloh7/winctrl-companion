@@ -108,7 +108,7 @@ window.createCategorySelect = function(value='') {
         section.append(refresh,clients);
         const cards=[...main.querySelectorAll(':scope > section.card')];
         const byTitle=text=>cards.find(c=>c.querySelector('h2')?.textContent.includes(text));
-        for(const card of [byTitle('Darstellung'),byTitle('Kommandoserver'),byTitle('Autostart'),section,byTitle('Zentrales Log')])if(card)main.append(card);
+        for(const card of [byTitle('Darstellung'),byTitle('Kommandoserver'),byTitle('Autostart'),section,byTitle('Backup'),byTitle('Update'),byTitle('Zentrales Log')])if(card)main.append(card);
         async function load() {
             const d=await api('/api/settings');enabled.checked=!!d.settings.ip_whitelist_enabled;entries.value=(d.settings.ip_whitelist||[]).join('\n');
         }

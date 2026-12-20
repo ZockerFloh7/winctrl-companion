@@ -87,6 +87,36 @@ Invoke-RestMethod `
   -Headers @{ Authorization = "Bearer DEIN_TOKEN" }
 ```
 
+## Parameter beim Aufruf
+
+Eine Aktion kann Parameter aus der Adresse lesen, zum Beispiel:
+
+```
+http://WINDOWS-IP:8085/netflix?title=Haus&mode=1
+```
+
+Im Editor gibt es dazu die Kategorie „Parameter“ mit dem Block
+„Parameter NAME Standard“. Der Block liefert den Wert aus dem Aufruf.
+Fehlt der Parameter, liefert er den Standardwert. Die Farbe ist bewusst
+anders als bei Variablen (gelb-orange statt magenta).
+
+Im Editor können Testwerte im Feld „Parameter“ neben „Zeitlimit“ eingetragen
+werden, z. B. `title=Haus&mode=1`. Im Testlauf gelten dann diese Werte.
+
+## Backup und Wiederherstellen
+
+In den Einstellungen lädt „Backup herunterladen“ alle Aktionen und
+Einstellungen als JSON-Datei herunter. „Backup wiederherstellen“ ersetzt
+Aktionen und Einstellungen durch den Inhalt der Datei. Die Datei enthält
+auch das Token und muss deshalb sicher aufbewahrt werden. Eine ungültige
+Datei wird abgelehnt und ändert nichts.
+
+## Update-Prüfung
+
+Die Einstellungen prüfen auf Wunsch die neueste GitHub-Release-Version
+und zeigen an, ob eine neuere Version verfügbar ist. Die Prüfung braucht
+Internet. Ohne Internet erscheint nur ein Hinweis.
+
 ## Screenshots
 
 Der Block „Screenshot speichern“ (Kategorie „Bildschirm“) fotografiert den

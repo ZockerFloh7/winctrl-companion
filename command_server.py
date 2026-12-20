@@ -76,6 +76,8 @@ class Handler(BaseHTTPRequestHandler):
             a = next((x for x in store.actions() if x.get("enabled") and x.get("trigger") and x["trigger"] == p.path), None)
             if not a:
                 return self.reply_json(404, {"status": 0, "status_text": "failed", "response": "Unbekannte oder deaktivierte Aktion", "error": "Not Found"})
+            params = {k: v[-1] for k, v in parse_qs(p.query, keep_blank_values=True).items()}
+            a = dict(a, params=params)
 
             with job_runtime.active_process_lock:
                 if job_runtime.active_job_id is not None:
@@ -176,8 +178,8 @@ def bind(config):
     server_thread = t
 
 
-def apply(config):
-    global server
+def validate_config(config):
+    """Normalize and check a settings dict. Returns the same dict."""
     if not isinstance(config.get("ip_whitelist_enabled", False), bool):
         raise ValueError("Whitelist-Aktivierung muss wahr oder falsch sein.")
     config["ip_whitelist"] = network_policy.normalize_entries(config.get("ip_whitelist", []))
@@ -193,6 +195,12 @@ def apply(config):
         raise ValueError("Ungültiger Log-Level")
     if not 1 <= config["action_timeout_minutes"] <= 120:
         raise ValueError("Standard-Timeout: 1 bis 120 Minuten")
+    return config
+
+
+def apply(config):
+    global server
+    validate_config(config)
 
     with server_lock:
         old = dict(server.config) if server else None

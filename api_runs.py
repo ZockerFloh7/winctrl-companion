@@ -27,6 +27,10 @@ def test(action_id):
                 a["timeout_minutes"] = max(1, min(120, int(raw)))
             except Exception:
                 a["timeout_minutes"] = 1
+    if "params" in d:
+        raw_params = d["params"]
+        if isinstance(raw_params, dict):
+            a["params"] = {str(k): str(v) for k, v in raw_params.items()}
 
     with job_runtime.active_process_lock:
         if job_runtime.active_job_id is not None:

@@ -80,6 +80,7 @@ h3{font-size:16px;margin:20px 0 4px}
 .header-input-badge{display:inline-flex;align-items:center;gap:6px;background:var(--header-badge-bg);padding:3px 8px;border-radius:8px;margin:0}
 .header-input-label{font-size:12px;white-space:nowrap}
 .header-input-badge input{background:var(--input-bg);color:var(--input-text);border:1px solid var(--border);padding:5px 8px;border-radius:6px;width:84px}
+#testParams{width:150px}
 .dirty-hint{display:inline-block;font-size:12px;font-weight:600;background:var(--dirty-bg);color:var(--dirty-text);border-radius:20px;padding:2px 9px;margin-left:8px;vertical-align:middle}
 .dirty-hint[hidden]{display:none}
 .more-menu{position:relative}

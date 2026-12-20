@@ -125,6 +125,7 @@ const toolbox = {
         cat("Schleifen", ["controls_repeat_ext", "controls_whileUntil"]),
         {kind: "category", name: "Variablen", custom: "VARIABLE"},
         cat("Werte", ["math_number", "math_arithmetic", "text"]),
+        cat("Parameter", ["winctrl_param"]),
         cat("Programme", ["winctrl_start_app", "winctrl_start_app_hidden", "winctrl_open_url", "winctrl_focus_window"]),
         cat("Eingabe", ["winctrl_press_key", "winctrl_hotkey", "winctrl_type_text", "winctrl_paste_text", "winctrl_set_clipboard"]),
         cat("Maus", ["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click", "winctrl_scroll"]),
@@ -136,6 +137,18 @@ const toolbox = {
         cat("System", ["winctrl_wait", "winctrl_lock_pc", "winctrl_shutdown_pc", "winctrl_notify"])
     ]
 };
+
+definitions.push({
+    type: "winctrl_param",
+    message0: "Parameter %1 Standard %2",
+    args0: [
+        {type: "field_input", name: "NAME", text: "title"},
+        {type: "field_input", name: "DEFAULT", text: ""}
+    ],
+    output: "String",
+    colour: 30,
+    tooltip: "Liest einen Parameter aus dem Aufruf, z. B. /netflix?title=Haus. Fehlt der Parameter, gilt der Standardwert."
+});
 
 function state() { return Blockly.serialization.workspaces.save(workspace); }
 function loadState(d) { Blockly.serialization.workspaces.load(d, workspace); }
@@ -234,13 +247,20 @@ async function handlePlayStop(btn) {
 
     const rawTo = document.getElementById("scriptTimeout").value.trim();
     const timeoutMin = rawTo === "" ? null : parseInt(rawTo, 10);
+    const params = {};
+    const paramsInput = document.getElementById("testParams");
+    if (paramsInput) {
+        const query = paramsInput.value.trim().replace(/^[?&]+/, "");
+        for (const [k, v] of new URLSearchParams(query)) { if (k) params[k] = v; }
+    }
     btn.disabled = true;
 
     try {
         const blocklyData = state();
         const job = await api(`/api/actions/${actionData.id}/test`, jsonRequest("POST", {
             blockly: blocklyData,
-            timeout_minutes: timeoutMin
+            timeout_minutes: timeoutMin,
+            params
         }));
         currentJobId = job.id;
         setButtonRunning(true);

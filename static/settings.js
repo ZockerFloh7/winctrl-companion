@@ -75,6 +75,63 @@ async function applySettings(b) {
     }
 }
 
+async function restoreBackup(file) {
+    if (!file) return;
+    if (!confirm("Alle Aktionen und Einstellungen durch das Backup ersetzen?")) return;
+    const n = notify("Backup wird wiederhergestellt …", {duration: 0});
+    try {
+        const data = JSON.parse(await file.text());
+        const res = await api("/api/backup/restore", jsonRequest("POST", data));
+        await loadSettings();
+        n.update(`Backup wiederhergestellt: ${res.actions} Aktionen.`, "success");
+    } catch (e) {
+        n.update(`Wiederherstellen fehlgeschlagen: ${e.message}`, "error");
+    } finally {
+        n.dismissAfter(8000);
+    }
+}
+
+const backupFile = document.getElementById("backupFile");
+if (backupFile) backupFile.onchange = async e => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    await restoreBackup(file);
+};
+
+async function checkUpdate(force = false) {
+    const status = document.getElementById("updateStatus");
+    if (!status) return;
+    const btn = document.getElementById("updateCheckBtn");
+    if (btn) btn.disabled = true;
+    status.textContent = "Update-Prüfung läuft …";
+    try {
+        const d = await api("/api/update-check" + (force ? "?force=1" : ""));
+        status.replaceChildren();
+        if (!d.ok) {
+            status.textContent = `Version ${d.current}. ${d.error}`;
+            return;
+        }
+        if (!d.update_available) {
+            status.textContent = `Version ${d.current} ist aktuell.`;
+            return;
+        }
+        status.append(`Neue Version ${d.latest} verfügbar (installiert: ${d.current}). `);
+        if (d.url) {
+            const link = document.createElement("a");
+            link.href = d.url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Release öffnen";
+            status.append(link);
+        }
+    } catch (e) {
+        status.textContent = "Update-Prüfung fehlgeschlagen: " + e.message;
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
 loadSettings();
 loadLogs();
 setInterval(loadLogs, 2000);
+if (document.getElementById("updateStatus")) checkUpdate();
