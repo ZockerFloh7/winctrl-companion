@@ -881,6 +881,19 @@ def run_action_background(action, source):
     return jid
 
 
+def tray_status_text():
+    """Text for the tray tooltip: shows the running action, or that WinCtrl is ready."""
+    with active_process_lock:
+        jid = active_job_id
+    if not jid:
+        return "WinCtrl – bereit"
+    with jobs_lock:
+        job = dict(jobs.get(jid) or {})
+    action = next((a for a in store.actions() if a.get("id") == job.get("action_id")), None)
+    name = action.get("name") if action else "Aktion"
+    return f"WinCtrl – {name} läuft"
+
+
 def main():
     import pystray
     from PIL import Image, ImageDraw
@@ -911,10 +924,20 @@ def main():
         ),
     )
     
+    def tray_setup(icon):
+        while True:
+            try:
+                title = tray_status_text()
+                if icon.title != title:
+                    icon.title = title
+            except Exception:
+                logging.exception("Tray-Tooltip konnte nicht aktualisiert werden")
+            time.sleep(1)
+
     try:
         if open_browser_on_start():
             home()
-        tray.run()
+        tray.run(setup=tray_setup)
     finally:
         with active_process_lock:
             if active_process and active_process.poll() is None:

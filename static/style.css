@@ -23,6 +23,7 @@ main{padding:22px;max-width:1500px;margin:auto}
 .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 button,.button{border:0;background:var(--btn-bg);color:var(--btn-text);border-radius:7px;padding:8px 13px;cursor:pointer;font:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 button:hover,.button:hover{background:var(--btn-hover)}
+button[hidden]{display:none}
 button:disabled,.button:disabled{opacity:.5;cursor:not-allowed}
 button:disabled:hover{background:var(--btn-bg)}
 button.primary{background:var(--primary);color:var(--primary-text)}

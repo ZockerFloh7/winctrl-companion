@@ -121,5 +121,56 @@ class ScreenshotEndpointTests(unittest.TestCase):
             app.validate(action, [])
 
 
+class TestRunStateTests(unittest.TestCase):
+    """Testlauf aus der Aktionsliste nutzt den aktuellen Stand, nicht nur den gespeicherten."""
+
+    def setUp(self):
+        self.client = app.app.test_client()
+        self.headers = {"X-WinCtrl-Key": app.ADMIN_KEY}
+        self.base = "http://127.0.0.1:5050"
+        old_job = app.active_job_id
+        self.addCleanup(setattr, app, "active_job_id", old_job)
+
+    def test_timeout_from_request_is_used_without_saving(self):
+        saved = {"id": "a1", "name": "Bild", "trigger": "/bild", "enabled": True,
+                 "timeout_minutes": 1, "blockly": {"blocks": {"blocks": []}}}
+        captured = {}
+
+        def fake_worker(jid, action, config, source):
+            captured.update(action)
+            with app.active_process_lock:
+                app.active_job_id = None
+
+        with patch("app.store.actions", side_effect=lambda: [dict(saved)]), \
+                patch("app.run_worker_process", side_effect=fake_worker), \
+                patch("app.store.write") as write:
+            r = self.client.post("/api/actions/a1/test", base_url=self.base, headers=self.headers,
+                                 json={"timeout_minutes": 7, "blockly": {"blocks": {"blocks": ["neu"]}}})
+        self.assertEqual(r.status_code, 202)
+        self.assertEqual(captured["timeout_minutes"], 7)
+        self.assertEqual(captured["blockly"], {"blocks": {"blocks": ["neu"]}})
+        self.assertEqual(saved["timeout_minutes"], 1)
+        write.assert_not_called()
+        app.jobs.pop(r.get_json()["id"], None)
+
+
+class TrayStatusTests(unittest.TestCase):
+    def setUp(self):
+        old_job = app.active_job_id
+        self.addCleanup(setattr, app, "active_job_id", old_job)
+        self.addCleanup(lambda: app.jobs.pop("tray-job", None))
+
+    def test_idle_shows_ready(self):
+        app.active_job_id = None
+        self.assertEqual(app.tray_status_text(), "WinCtrl – bereit")
+
+    def test_running_shows_action_name(self):
+        with app.jobs_lock:
+            app.jobs["tray-job"] = {"action_id": "a1", "state": "running"}
+        app.active_job_id = "tray-job"
+        with patch("app.store.actions", return_value=[{"id": "a1", "name": "Netflix"}]):
+            self.assertEqual(app.tray_status_text(), "WinCtrl – Netflix läuft")
+
+
 if __name__ == "__main__":
     unittest.main()

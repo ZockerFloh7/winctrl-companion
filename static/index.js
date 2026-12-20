@@ -132,7 +132,9 @@ async function loadActions() {
                 testBtn.disabled = true;
                 const n = notify("Testlauf angefordert …", {duration: 0});
                 try {
-                    const job = await api(`/api/actions/${a.id}/test`, jsonRequest("POST", {}));
+                    const rawTo = timeout.value.trim();
+                    const timeoutVal = rawTo === "" ? null : parseInt(rawTo, 10);
+                    const job = await api(`/api/actions/${a.id}/test`, jsonRequest("POST", {timeout_minutes: timeoutVal}));
                     while (true) {
                         const s = await api(`/api/tests/${job.id}`);
                         if (s.state === "running") n.update("Testlauf läuft …");
@@ -148,7 +150,7 @@ async function loadActions() {
                     n.dismissAfter(6000);
                 }
             });
-            testBtn.title = "Testlauf nutzt den gespeicherten Stand. Ungespeicherte Änderungen zuerst speichern.";
+            testBtn.title = "Testlauf nutzt das aktuelle Zeitlimit aus der Zeile, auch ungespeichert.";
             controlsBox.append(testBtn);
 
             controlsBox.append(button("Export", () => location.href = `/api/actions/${a.id}/export`));

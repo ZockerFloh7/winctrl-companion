@@ -321,6 +321,8 @@ function updateDirty() {
     const dirty = isDirty();
     const hint = document.getElementById("dirtyHint");
     if (hint) hint.hidden = !dirty;
+    const discard = document.getElementById("discardBtn");
+    if (discard) discard.hidden = !dirty;
     const btn = document.getElementById("toggleRunBtn");
     if (btn && currentJobId === null) {
         btn.title = dirty
@@ -721,6 +723,18 @@ document.addEventListener("keydown", e => {
     if (e.key === "Escape" && wizardCapture) {
         e.preventDefault();
         cancelWizardCapture(true);
+    }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        const key = e.key.toLowerCase();
+        if (key === "s") {
+            e.preventDefault();
+            const saveBtn = document.getElementById("saveBtn");
+            if (saveBtn && !saveBtn.disabled) saveBlockly(saveBtn);
+        } else if (e.key === "Enter") {
+            e.preventDefault();
+            const runBtn = document.getElementById("toggleRunBtn");
+            if (runBtn && !runBtn.disabled) handlePlayStop(runBtn);
+        }
     }
 });
 
