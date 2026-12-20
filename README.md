@@ -367,7 +367,7 @@ Der Release-Workflow führt die Tests vor dem Build aus.
 
 ## Projektstatus
 
-Der aktuelle Release ist 0.1.1.
+Der aktuelle Release ist 0.1.2.
 Ein erfolgreicher lokaler Funktionstest ist keine vollständige
 Kompatibilitätsprüfung für alle Windows-Systeme.
 

@@ -65,7 +65,13 @@ jobs:
           body: |
             WinCtrl Companion ${{ env.VERSION }} für Windows x64.
 
-            Neu in dieser Version:
+            Neu in 0.1.2:
+            - Tray-Symbol wird wieder angezeigt; ein eigener Tooltip zeigt die laufende Aktion
+            - Kein schwarzes Konsolenfenster mehr beim ersten Öffnen des Blockly-Editors, beim Autostart und beim Action-Worker
+            - PC-Erkennung per UDP fuer den ioBroker-Adapter: der Companion antwortet auf Port 8085, solange der Kommandoserver auf 0.0.0.0 lauscht (Antwort ohne Token)
+            - Windows-Firewall muss dafuer eingehend UDP auf Port 8085 erlauben
+
+            Enthalten aus 0.1.1:
             - Backup und Wiederherstellen: alle Aktionen und Einstellungen in einer Datei sichern und in den Einstellungen laden
             - Parameter beim Aufruf: `/aktion?name=wert` und neue Blockly-Kategorie „Parameter“ mit eigener Farbe; Testwerte im Editor
             - Update-Prüfung in den Einstellungen gegen die neueste GitHub-Release-Version
