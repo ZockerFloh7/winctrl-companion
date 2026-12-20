@@ -127,17 +127,7 @@ def capture_reference(data_dir, timeout=30.0):
     """Two F8 presses mark top-left and bottom-right corners; save that area and return its path."""
     import wizards
 
-    try:
-        x1, y1 = wizards.wait_for_f8(timeout)
-    except TimeoutError as error:
-        raise TimeoutError("Erste Ecke: F8 wurde nicht gedrückt.") from error
-    try:
-        x2, y2 = wizards.wait_for_f8(timeout)
-    except TimeoutError as error:
-        raise TimeoutError("Zweite Ecke: F8 wurde nicht gedrückt.") from error
-    left, right = sorted((x1, x2))
-    top, bottom = sorted((y1, y2))
-    if right - left < 4 or bottom - top < 4:
-        raise ValueError("Der gewählte Bereich ist zu klein. Bitte zwei verschiedene Ecken wählen.")
+    area = wizards.wait_for_f8_area(timeout)
+    left, top, right, bottom = (int(part) for part in area.split(","))
     image = grab_region((left, top, right + 1, bottom + 1))
     return save_reference(image, data_dir)

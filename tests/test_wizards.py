@@ -61,6 +61,29 @@ class PointerTests(unittest.TestCase):
         user32.GetAsyncKeyState.assert_called_once_with(0x77)
 
 
+class AreaTests(unittest.TestCase):
+    def test_area_from_two_corners(self):
+        with patch("wizards.wait_for_f8", side_effect=[(10, 20), (300, 400)]):
+            self.assertEqual(wizards.wait_for_f8_area(5), "10,20,300,400")
+
+    def test_area_accepts_reversed_corners(self):
+        with patch("wizards.wait_for_f8", side_effect=[(300, 400), (10, 20)]):
+            self.assertEqual(wizards.wait_for_f8_area(5), "10,20,300,400")
+
+    def test_area_too_small(self):
+        with patch("wizards.wait_for_f8", side_effect=[(10, 20), (13, 20)]):
+            with self.assertRaisesRegex(ValueError, "zu klein"):
+                wizards.wait_for_f8_area(5)
+
+    def test_area_timeouts_name_the_corner(self):
+        with patch("wizards.wait_for_f8", side_effect=TimeoutError("F8 wurde nicht gedrückt.")):
+            with self.assertRaisesRegex(TimeoutError, "Erste Ecke"):
+                wizards.wait_for_f8_area(5)
+        with patch("wizards.wait_for_f8", side_effect=[(10, 20), TimeoutError("F8 wurde nicht gedrückt.")]):
+            with self.assertRaisesRegex(TimeoutError, "Zweite Ecke"):
+                wizards.wait_for_f8_area(5)
+
+
 class WizardEndpointTests(unittest.TestCase):
     def setUp(self):
         self.client = app.app.test_client()
@@ -101,6 +124,32 @@ class WizardEndpointTests(unittest.TestCase):
             r = self.client.post("/api/wizard/pointer/capture", json={}, headers=self.headers, base_url=self.base)
         self.assertEqual(r.status_code, 408)
         self.assertEqual(r.get_json(), {"error": "F8 wurde nicht gedrückt."})
+
+    def test_area_capture_endpoint(self):
+        with patch("wizards.wait_for_f8_area", return_value="10,20,300,400") as capture:
+            r = self.client.post("/api/wizard/area/capture", json={}, headers=self.headers, base_url=self.base)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json(), {"ok": True, "area": "10,20,300,400"})
+        capture.assert_called_once_with()
+
+    def test_area_capture_endpoint_errors(self):
+        cases = [
+            (TimeoutError("Erste Ecke: F8 wurde nicht gedrückt."), 408),
+            (ValueError("Der gewählte Bereich ist zu klein."), 400),
+            (RuntimeError("kaputt"), 500),
+        ]
+        for error, status in cases:
+            with self.subTest(status=status):
+                with patch("wizards.wait_for_f8_area", side_effect=error):
+                    r = self.client.post("/api/wizard/area/capture", json={}, headers=self.headers, base_url=self.base)
+                self.assertEqual(r.status_code, status)
+                self.assertEqual(r.get_json(), {"error": str(error)})
+
+    def test_area_capture_requires_session_key(self):
+        with patch("wizards.wait_for_f8_area", return_value="1,2,3,4") as capture:
+            r = self.client.post("/api/wizard/area/capture", json={}, base_url=self.base)
+        self.assertEqual(r.status_code, 403)
+        capture.assert_not_called()
 
     def test_image_capture_endpoint(self):
         with patch("vision.capture_reference", return_value=r"C:\WinCtrl\data\images\vorlage.png") as capture:

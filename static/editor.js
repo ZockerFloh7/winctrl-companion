@@ -125,6 +125,7 @@ const toolbox = {
         cat("Abfragen", ["winctrl_window_exists", "winctrl_file_exists", "winctrl_clipboard"]),
         cat("Bildschirm", ["winctrl_screenshot", "winctrl_screenshot_path"]),
         cat("Bilderkennung", ["winctrl_image_exists", "winctrl_image_position", "winctrl_wait_image", "winctrl_click_image"]),
+        cat("OCR", ["winctrl_read_text", "winctrl_wait_text", "winctrl_click_text"]),
         cat("Medien", ["winctrl_media"]),
         cat("System", ["winctrl_wait", "winctrl_lock_pc", "winctrl_shutdown_pc"])
     ]
@@ -359,6 +360,40 @@ definitions.push({type:"winctrl_process_running",message0:"Prozess läuft %1",ar
 definitions.push({type:"winctrl_if_process",message0:"Wenn Prozess läuft %1",args0:[{type:"field_input",name:"VALUE",text:"notepad.exe"}],message1:"dann %1",args1:[{type:"input_statement",name:"DO"}],message2:"sonst %1",args2:[{type:"input_statement",name:"ELSE"}],previousStatement:null,nextStatement:null,colour:210});
 definitions.push({type:"winctrl_wait_window",message0:"Warten bis Fenster existiert %1 maximal %2 Sekunden",args0:[{type:"field_input",name:"VALUE",text:"Editor"},{type:"field_number",name:"SECONDS",value:10,min:0,max:7200}],previousStatement:null,nextStatement:null,colour:290});
 definitions.push({type:"winctrl_loop",message0:"Wiederhole bis Abbruch %1",args0:[{type:"input_statement",name:"DO"}],previousStatement:null,nextStatement:null,colour:120,tooltip:"Mit Schleife abbrechen beenden. Das Aktionszeitlimit bleibt aktiv."});
+const OCR_TOOLTIP = "Texterkennung mit Tesseract. Bereich leer = ganzer Bildschirm, sonst links,oben,rechts,unten. Am besten mit dem Assistenten aufnehmen.";
+function ocrArgs() {
+    return [
+        {type: "field_input", name: "AREA", text: ""},
+        {type: "field_dropdown", name: "SCREEN", options: [["Alle Monitore", "all"], ["Hauptmonitor", "primary"], ["Zweiter Monitor", "secondary"]]},
+        {type: "field_dropdown", name: "LANG", options: [["Deutsch + Englisch", "deu+eng"], ["Deutsch", "deu"], ["Englisch", "eng"]]}
+    ];
+}
+definitions.push({
+    type: "winctrl_read_text",
+    message0: "Text lesen Bereich %1 Bildschirm %2 Sprache %3",
+    args0: ocrArgs(),
+    output: "String",
+    colour: 190,
+    tooltip: OCR_TOOLTIP
+});
+definitions.push({
+    type: "winctrl_wait_text",
+    message0: "Warten bis Text erscheint %1 Bereich %2 Bildschirm %3 Sprache %4 maximal %5 Sekunden",
+    args0: [{type: "field_input", name: "VALUE", text: "OK"}, ...ocrArgs(), {type: "field_number", name: "SECONDS", value: 10, min: 0, max: 7200}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 190,
+    tooltip: OCR_TOOLTIP
+});
+definitions.push({
+    type: "winctrl_click_text",
+    message0: "Auf Text klicken %1 Bereich %2 Bildschirm %3 Sprache %4 Maustaste %5",
+    args0: [{type: "field_input", name: "VALUE", text: "OK"}, ...ocrArgs(), {type: "field_dropdown", name: "BUTTON", options: [["Links", "left"], ["Rechts", "right"], ["Doppelklick", "double"], ["Mitte", "middle"]]}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 260,
+    tooltip: OCR_TOOLTIP
+});
 function addBlocks(category, types) {
     const c=toolbox.contents.find(c=>c.name===category);
     for(const type of types) c.contents.push({kind:"block",type});
@@ -431,6 +466,7 @@ const wizardWindowBlocks = new Set([
 const wizardImageBlocks = new Set([
     "winctrl_image_exists", "winctrl_image_position", "winctrl_wait_image", "winctrl_click_image"
 ]);
+const wizardAreaBlocks = new Set(["winctrl_read_text", "winctrl_wait_text", "winctrl_click_text"]);
 let wizardBlockId = null;
 let wizardTimer = null;
 
@@ -443,6 +479,7 @@ function wizardKind(block) {
     if (wizardPointBlocks.has(block.type)) return "point";
     if (wizardWindowBlocks.has(block.type)) return "window";
     if (wizardImageBlocks.has(block.type)) return "image";
+    if (wizardAreaBlocks.has(block.type)) return "area";
     return null;
 }
 
@@ -485,6 +522,21 @@ async function captureReference(btn, blockId) {
         fillSelectedField(res.path, blockId, "IMAGE");
     } catch (e) {
         notify("Referenzbild nicht aufgenommen: " + e.message, {kind: "error"});
+    } finally {
+        btn.disabled = false;
+        btn.textContent = label;
+    }
+}
+
+async function captureArea(btn, blockId) {
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Warte auf 2× F8 …";
+    try {
+        const res = await api("/api/wizard/area/capture", jsonRequest("POST", {}));
+        fillSelectedField(res.area, blockId, "AREA");
+    } catch (e) {
+        notify("Bereich nicht aufgenommen: " + e.message, {kind: "error"});
     } finally {
         btn.disabled = false;
         btn.textContent = label;
@@ -555,6 +607,16 @@ function updateWizard() {
         btn.textContent = "Referenzbild aufnehmen";
         btn.onclick = () => captureReference(btn, wizardBlockId);
         actions.append(btn);
+    } else if (kind === "area") {
+        title.textContent = "Assistent: OCR-Bereich";
+        info.textContent = "Leeres Bereichsfeld = ganzer Bildschirm. Für einen Ausschnitt: Maus auf die linke obere Ecke, F8 drücken; dann auf die rechte untere Ecke, F8 drücken.";
+        const pick = document.createElement("button");
+        pick.textContent = "Bereich mit 2× F8 aufnehmen";
+        pick.onclick = () => captureArea(pick, wizardBlockId);
+        const clear = document.createElement("button");
+        clear.textContent = "Bereich leeren (ganzer Bildschirm)";
+        clear.onclick = () => fillSelectedField("", wizardBlockId, "AREA");
+        actions.append(pick, clear);
     } else {
         title.textContent = "Assistent: Fenstertitel";
         info.textContent = "Der Titel wird als „enthält“ verglichen. Ein Stück des Titels reicht.";

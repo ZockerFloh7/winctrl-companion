@@ -203,6 +203,18 @@ def wizard_windows():
         return jsonify(error=str(e)), 500
 
 
+@app.post("/api/wizard/area/capture")
+def wizard_area_capture():
+    try:
+        return jsonify(ok=True, area=wizards.wait_for_f8_area())
+    except TimeoutError as e:
+        return jsonify(error=str(e)), 408
+    except ValueError as e:
+        return jsonify(error=str(e)), 400
+    except Exception as e:
+        return jsonify(error=str(e)), 500
+
+
 @app.post("/api/wizard/image/capture")
 def wizard_image_capture():
     try:

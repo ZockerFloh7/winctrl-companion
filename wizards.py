@@ -26,6 +26,23 @@ def window_titles():
     return sorted(titles, key=str.casefold)
 
 
+def wait_for_f8_area(timeout=30.0):
+    """Two F8 presses mark top-left and bottom-right corners; returns 'left,top,right,bottom'."""
+    try:
+        x1, y1 = wait_for_f8(timeout)
+    except TimeoutError as error:
+        raise TimeoutError("Erste Ecke: F8 wurde nicht gedrückt.") from error
+    try:
+        x2, y2 = wait_for_f8(timeout)
+    except TimeoutError as error:
+        raise TimeoutError("Zweite Ecke: F8 wurde nicht gedrückt.") from error
+    left, right = sorted((x1, x2))
+    top, bottom = sorted((y1, y2))
+    if right - left < 4 or bottom - top < 4:
+        raise ValueError("Der gewählte Bereich ist zu klein. Bitte zwei verschiedene Ecken wählen.")
+    return f"{left},{top},{right},{bottom}"
+
+
 def wait_for_f8(timeout=15.0, poll=POLL_SECONDS):
     """Wait until F8 is pressed anywhere on the desktop and return the cursor position then."""
     user32 = ctypes.windll.user32

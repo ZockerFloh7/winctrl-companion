@@ -224,6 +224,56 @@ class ExecutorTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'endliche Zahl'):
                     self.run_plan(block('winctrl_wait_image', IMAGE='vorlage.png', SECONDS=value))
 
+    def test_read_text(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        with patch('winctrl_extensions.ocr.read_screen_text', return_value='Erkannter Text') as read:
+            value = r.value(block('winctrl_read_text', AREA='10,20,300,400', SCREEN='primary', LANG='deu'))
+        self.assertEqual(value, 'Erkannter Text')
+        read.assert_called_once_with('10,20,300,400', 'primary', 'deu')
+
+    def test_read_text_defaults(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        with patch('winctrl_extensions.ocr.read_screen_text', return_value='') as read:
+            self.assertEqual(r.value(block('winctrl_read_text')), '')
+        read.assert_called_once_with('', 'all', 'deu+eng')
+
+    def test_wait_text_found(self):
+        with patch('winctrl_extensions.ocr.locate_text', return_value=(3, 4)) as locate:
+            self.run_plan(block('winctrl_wait_text', 'OK', SECONDS=5, AREA='', SCREEN='all', LANG='deu+eng'))
+        locate.assert_called_once_with('OK', '', 'all', 'deu+eng')
+        self.assertIn(('INFO', 'Text gefunden: OK'), self.logs)
+
+    def test_wait_text_timeout(self):
+        with patch('winctrl_extensions.ocr.locate_text', return_value=None):
+            with self.assertRaisesRegex(TimeoutError, 'Text nicht gefunden nach 0 Sekunden: OK'):
+                self.run_plan(block('winctrl_wait_text', 'OK', SECONDS=0))
+
+    def test_wait_text_invalid_seconds(self):
+        for value in ('-1', 'nan', 'inf'):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, 'endliche Zahl'):
+                    self.run_plan(block('winctrl_wait_text', 'OK', SECONDS=value))
+
+    def test_click_text(self):
+        with patch('winctrl_extensions.ocr.locate_text', return_value=(50, 60)) as locate:
+            self.run_plan(block('winctrl_click_text', 'OK', AREA='', SCREEN='all', LANG='deu+eng'))
+        locate.assert_called_once_with('OK', '', 'all', 'deu+eng')
+        self.gui.moveTo.assert_called_once_with(50, 60)
+        self.gui.click.assert_called_once_with(button='left')
+        self.assertIn(('INFO', 'Text gefunden bei 50,60: OK'), self.logs)
+
+    def test_click_text_double(self):
+        with patch('winctrl_extensions.ocr.locate_text', return_value=(50, 60)):
+            self.run_plan(block('winctrl_click_text', 'OK', BUTTON='double'))
+        self.gui.doubleClick.assert_called_once()
+        self.gui.click.assert_not_called()
+
+    def test_click_text_not_found(self):
+        with patch('winctrl_extensions.ocr.locate_text', return_value=None):
+            with self.assertRaisesRegex(ValueError, 'Text nicht gefunden: OK'):
+                self.run_plan(block('winctrl_click_text', 'OK'))
+        self.gui.moveTo.assert_not_called()
+
     def test_double_click_block(self):
         self.run_plan(block('winctrl_double_click'))
         self.gui.doubleClick.assert_called_once_with(interval=0.1)

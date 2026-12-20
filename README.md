@@ -16,6 +16,7 @@ Blockly zusammengestellt.
 - Tastatur-, Maus-, Fenster- und Medienaktionen
 - Screenshots ohne externes Programm, Abruf des letzten Bildes per HTTP
 - Bilderkennung: Referenzbild auf dem Bildschirm suchen, anklicken oder darauf warten
+- Texterkennung (OCR) mit Tesseract: Text lesen, auf Text warten, auf Text klicken
 - Aktionen testen, Logs anzeigen und Rückgabewerte senden
 - Aktionszeitlimit und manueller Abbruch des Aktions-Workers
 - Optionaler Autostart bei der Windows-Anmeldung
@@ -154,6 +155,26 @@ wie beim Aufnehmen.
 
 Die Bilderkennung nutzt OpenCV (`opencv-python-headless`). Das vergrößert die
 EXE.
+
+## Texterkennung (OCR)
+
+Die Kategorie „OCR“ enthält drei Blöcke:
+
+- „Text lesen“: liefert den erkannten Text aus einem Bildschirmbereich.
+- „Warten bis Text erscheint“: wartet bis der Text auf dem Bildschirm ist, sonst Fehler nach Ablauf der Wartezeit.
+- „Auf Text klicken“: sucht den Text und klickt auf seine Mitte.
+
+Bereichsfeld: leer = ganzer Bildschirm. Sonst `links,oben,rechts,unten`.
+Im Editor erscheint bei einem OCR-Block in der Assistentenleiste die Option
+„Bereich mit 2× F8 aufnehmen“: Maus auf die linke obere Ecke, F8 drücken,
+dann auf die rechte untere Ecke und wieder F8. Sprache: Deutsch + Englisch,
+Deutsch oder Englisch.
+
+OCR braucht Tesseract. Das Setup hat dafür die Option „Tesseract OCR
+nachladen“ (nutzt winget, braucht Internet und Adminrechte). Alternativ
+tesseract selbst installieren oder `WINCTRL_TESSERACT` auf den Pfad von
+`tesseract.exe` setzen. Für die Sprache Deutsch muss das Sprachpaket `deu`
+in Tesseract vorhanden sein.
 
 ## Datenspeicherung
 

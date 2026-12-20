@@ -58,6 +58,12 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 de.GroupStart=Start:
 en.GroupStart=Startup:
 de.TaskAutostart=WinCtrl bei der Windows-Anmeldung automatisch starten
+de.GroupExtras=Zusatzfunktionen:
+en.GroupExtras=Extras:
+de.TaskTesseract=Tesseract OCR nachladen (Texterkennung, Internet und Adminrechte erforderlich)
+en.TaskTesseract=Download Tesseract OCR (text recognition, needs internet and admin rights)
+de.StatusTesseract=Tesseract OCR wird installiert ...
+en.StatusTesseract=Installing Tesseract OCR ...
 en.TaskAutostart=Start WinCtrl automatically when signing in to Windows
 de.GroupNetwork=Netzwerk:
 en.GroupNetwork=Network:
@@ -72,6 +78,7 @@ en.AskDeleteData=Also delete the WinCtrl settings, actions, logs and access toke
 Name: "autostart"; Description: "{cm:TaskAutostart}"; GroupDescription: "{cm:GroupStart}"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "firewall"; Description: "{cm:TaskFirewall}"; GroupDescription: "{cm:GroupNetwork}"; Check: IsAdminInstallMode
+Name: "tesseract"; Description: "{cm:TaskTesseract}"; GroupDescription: "{cm:GroupExtras}"; Check: IsAdminInstallMode
 
 [Files]
 Source: "..\dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
@@ -95,6 +102,8 @@ Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameter
 ; und ein abgewähltes Häkchen die Freigabe wirklich zurücknimmt.
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#FirewallRule}"""; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#FirewallRule}"" dir=in action=allow program=""{app}\{#MyAppExeName}"" enable=yes profile=private,domain"; Flags: runhidden waituntilterminated; Tasks: firewall; StatusMsg: "{cm:StatusFirewall}"
+; Tesseract OCR für die Text-Erkennung über winget nachladen, nur wenn noch nicht vorhanden.
+Filename: "{cmd}"; Parameters: "/c winget install --id UB-Mannheim.TesseractOCR -e --silent --accept-package-agreements --accept-source-agreements"; StatusMsg: "{cm:StatusTesseract}"; Tasks: tesseract; Flags: runhidden waituntilterminated; Check: NeedTesseractDownload
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallRun]
@@ -107,6 +116,17 @@ Type: files; Name: "{userstartup}\{#MyAppName}.lnk"
 [Code]
 var
   AutostartTaskInitialized: Boolean;
+
+function IsTesseractInstalled: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{commonpf}\Tesseract-OCR\tesseract.exe')) or
+    FileExists(ExpandConstant('{localappdata}\Programs\Tesseract-OCR\tesseract.exe'));
+end;
+
+function NeedTesseractDownload: Boolean;
+begin
+  Result := not IsTesseractInstalled and FileExists(ExpandConstant('{localappdata}\Microsoft\WindowsApps\winget.exe'));
+end;
 
 function IsUpgrade: Boolean;
 begin

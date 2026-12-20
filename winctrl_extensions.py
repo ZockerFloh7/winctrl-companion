@@ -3,6 +3,7 @@ import math
 import os
 import time
 
+import ocr
 import vision
 
 class LoopFlow(Exception):
@@ -189,6 +190,10 @@ def extend_runner(Base):
             if b and b.get("type") == "winctrl_screenshot_path":
                 self.check()
                 return self.last_screenshot
+            if b and b.get("type") == "winctrl_read_text":
+                self.check()
+                lang = self.field(b, "LANG", ocr.DEFAULT_LANG)
+                return ocr.read_screen_text(self.field(b, "AREA"), self.field(b, "SCREEN", "all"), lang)
             if b and b.get("type") in ("winctrl_image_exists", "winctrl_image_position"):
                 self.check()
                 point = vision.locate(self.field(b, "IMAGE"), self.field(b, "SCREEN", "all"))
@@ -332,6 +337,34 @@ def extend_runner(Base):
                 if point is None:
                     raise ValueError("Bild nicht gefunden: " + str(image))
                 self.emit("INFO", f"Bild gefunden bei {point[0]},{point[1]}: {image}")
+                pyautogui.moveTo(point[0], point[1])
+                mouse_click(pyautogui, self.field(b, "BUTTON", "left"))
+            elif t == "winctrl_wait_text":
+                text = str(value).strip()
+                area, screen = self.field(b, "AREA"), self.field(b, "SCREEN", "all")
+                lang = self.field(b, "LANG", ocr.DEFAULT_LANG)
+                seconds = float(self.field(b, "SECONDS", 10))
+                if not math.isfinite(seconds) or seconds < 0:
+                    raise ValueError("Text-Wartezeit muss eine endliche Zahl ab 0 sein.")
+                end = time.monotonic() + seconds
+                while True:
+                    self.check()
+                    if ocr.locate_text(text, area, screen, lang) is not None:
+                        self.emit("INFO", f"Text gefunden: {text}")
+                        return
+                    if time.monotonic() >= end:
+                        raise TimeoutError(f"Text nicht gefunden nach {seconds:g} Sekunden: {text}")
+                    self.wait(min(0.5, max(0, end - time.monotonic())))
+            elif t == "winctrl_click_text":
+                from executor import mouse_click
+                import pyautogui
+                text = str(value).strip()
+                area, screen = self.field(b, "AREA"), self.field(b, "SCREEN", "all")
+                lang = self.field(b, "LANG", ocr.DEFAULT_LANG)
+                point = ocr.locate_text(text, area, screen, lang)
+                if point is None:
+                    raise ValueError("Text nicht gefunden: " + text)
+                self.emit("INFO", f"Text gefunden bei {point[0]},{point[1]}: {text}")
                 pyautogui.moveTo(point[0], point[1])
                 mouse_click(pyautogui, self.field(b, "BUTTON", "left"))
             else:
