@@ -31,8 +31,8 @@ Blockly zusammengestellt.
 
 - **Für alle Benutzer installieren** (Adminrechte): Installation nach
   `C:\Program Files\WinCtrl`. Auf Wunsch wird eine Freigabe in der
-  Windows-Firewall für private Netzwerke und Domänennetzwerke angelegt,
-  damit ioBroker den PC erreicht.
+  Windows-Firewall für private, Domänen- und öffentliche Netzwerke
+  angelegt, damit ioBroker den PC erreicht.
 - **Nur für mich installieren** (ohne Adminrechte): Installation nach
   `%LOCALAPPDATA%\Programs\WinCtrl`. Die Firewall-Freigabe bestätigt man
   beim ersten Start im Windows-Dialog.
@@ -42,8 +42,10 @@ Einstellungen, Aktionen und Logs liegen in beiden Fällen pro Benutzer unter
 `%LOCALAPPDATA%\WinCtrl` und bleiben bei einem Update erhalten. Beim
 Deinstallieren fragt das Programm, ob diese Daten mit entfernt werden sollen.
 
-Ist das Netzwerk in Windows als „Öffentlich“ eingestuft, greift die
-Firewall-Freigabe des Setups nicht. Dann das Netzwerk auf „Privat“ stellen.
+Die Firewall-Freigabe gilt auch, wenn Windows das Netzwerk als „Öffentlich“
+einstuft. Das hilft, wenn Windows das Heimnetz fälschlich als öffentlich
+einstuft. In fremden Netzen (z. B. WLAN im Café) ist die Freigabe ein Risiko:
+Dort im Setup das Häkchen „Firewall“ entfernen oder die Regel danach löschen.
 
 Das Setup ist nicht signiert. Windows SmartScreen kann deshalb beim ersten
 Start warnen („Weitere Informationen“ → „Trotzdem ausführen“).
@@ -92,11 +94,13 @@ gefundenen PC auswählen und den Token eingeben.
 
 Voraussetzungen:
 
-- Der PC ist im selben Netzwerk wie der ioBroker-Host.
+- Der PC ist im Netzwerk des ioBroker-Hosts, oder der Adapter kennt das
+  Netzwerk für die direkte Suche.
 - Die Windows-Firewall erlaubt eingehend UDP auf Port `8085`.
-  Windows kann beim ersten Start danach fragen.
-- Läuft ioBroker in einem Docker-Container, braucht der Container
-  Host-Netzwerk oder eine Weiterleitung der UDP-Broadcasts.
+  Das Setup legt diese Regel für alle Netzwerkprofile an.
+- Läuft ioBroker in einem Docker-Container, im Suchdialog das LAN-Netz
+  angeben, z. B. `192.168.2`. Die direkte Suche klappt dann auch im
+  Bridge-Netzwerk ohne Host-Netzwerk.
 
 Bei einer Bind-Adresse `127.0.0.1` ist der Kommandoserver nur lokal
 erreichbar. Dann ist keine Suche möglich; der PC wird manuell eingetragen.
@@ -367,7 +371,7 @@ Der Release-Workflow führt die Tests vor dem Build aus.
 
 ## Projektstatus
 
-Der aktuelle Release ist 0.1.2.
+Der aktuelle Release ist 0.1.3.
 Ein erfolgreicher lokaler Funktionstest ist keine vollständige
 Kompatibilitätsprüfung für alle Windows-Systeme.
 

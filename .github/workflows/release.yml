@@ -65,7 +65,10 @@ jobs:
           body: |
             WinCtrl Companion ${{ env.VERSION }} für Windows x64.
 
-            Neu in 0.1.2:
+            Neu in 0.1.3:
+            - Setup legt die Windows-Firewall-Regel fuer alle Netzwerkprofile an, auch fuer oeffentliche Netzwerke
+
+            Enthalten aus 0.1.2:
             - Tray-Symbol wird wieder angezeigt; ein eigener Tooltip zeigt die laufende Aktion
             - Kein schwarzes Konsolenfenster mehr beim ersten Öffnen des Blockly-Editors, beim Autostart und beim Action-Worker
             - PC-Erkennung per UDP fuer den ioBroker-Adapter: der Companion antwortet auf Port 8085, solange der Kommandoserver auf 0.0.0.0 lauscht (Antwort ohne Token)

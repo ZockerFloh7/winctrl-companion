@@ -67,8 +67,8 @@ en.StatusTesseract=Installing Tesseract OCR ...
 en.TaskAutostart=Start WinCtrl automatically when signing in to Windows
 de.GroupNetwork=Netzwerk:
 en.GroupNetwork=Network:
-de.TaskFirewall=Windows-Firewall für WinCtrl freigeben (private Netzwerke und Domänennetzwerke), damit ioBroker diesen PC erreicht
-en.TaskFirewall=Allow WinCtrl through Windows Firewall (private and domain networks) so ioBroker can reach this PC
+de.TaskFirewall=Windows-Firewall für WinCtrl freigeben (private, Domänen- und öffentliche Netzwerke), damit ioBroker diesen PC erreicht
+en.TaskFirewall=Allow WinCtrl through Windows Firewall (private, domain and public networks) so ioBroker can reach this PC
 de.StatusFirewall=Firewall-Regel wird angelegt ...
 en.StatusFirewall=Creating firewall rule ...
 de.AskDeleteData=Sollen auch die Einstellungen, Aktionen, Logs und das Zugriffstoken von WinCtrl gelöscht werden?%n%n%1%n%nWählen Sie "Nein", um sie für eine spätere Neuinstallation zu behalten.
@@ -101,7 +101,7 @@ Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameter
 ; Alte Regel immer entfernen, damit Neuinstallationen keine Duplikate erzeugen
 ; und ein abgewähltes Häkchen die Freigabe wirklich zurücknimmt.
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#FirewallRule}"""; Flags: runhidden waituntilterminated; Check: IsAdminInstallMode
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#FirewallRule}"" dir=in action=allow program=""{app}\{#MyAppExeName}"" enable=yes profile=private,domain"; Flags: runhidden waituntilterminated; Tasks: firewall; StatusMsg: "{cm:StatusFirewall}"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#FirewallRule}"" dir=in action=allow program=""{app}\{#MyAppExeName}"" enable=yes profile=any"; Flags: runhidden waituntilterminated; Tasks: firewall; StatusMsg: "{cm:StatusFirewall}"
 ; Tesseract OCR für die Text-Erkennung über winget nachladen, nur wenn noch nicht vorhanden.
 Filename: "{cmd}"; Parameters: "/c winget install --id UB-Mannheim.TesseractOCR -e --silent --accept-package-agreements --accept-source-agreements"; StatusMsg: "{cm:StatusTesseract}"; Tasks: tesseract; Flags: runhidden waituntilterminated; Check: NeedTesseractDownload
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent runasoriginaluser

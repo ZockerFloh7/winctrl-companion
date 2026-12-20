@@ -1,2 +1,2 @@
 # Einzige Quelle der Versionsnummer: Weboberfläche und build-installer.ps1 lesen sie von hier.
-__version__ = "0.1.2"
+__version__ = "0.1.3"
