@@ -51,12 +51,13 @@ def set_autostart(enabled: bool) -> bool:
         target_path = str(Path(sys.executable).resolve())
         base_dir = Path(sys.executable).resolve().parent
         icon_path = Path(sys.executable).resolve()
+        args = "--autostart"
     elif venv_pythonw.exists():
         target_path = str(venv_pythonw)
-        args = f'"{app_py}"'
+        args = f'"{app_py}" --autostart'
     else:
         target_path = str(start_bat)
-        args = ""
+        args = "--autostart"
 
     def ps_quote(value):
         return str(value).replace("'", "''")

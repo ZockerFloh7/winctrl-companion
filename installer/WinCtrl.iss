@@ -88,7 +88,7 @@ Source: "..\release-sources\*"; DestDir: "{app}\sources"; Flags: ignoreversion r
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 ; Gleicher Name wie in autostart.py, damit der Schalter in den WinCtrl-Einstellungen passt.
-Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: autostart
+Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--autostart"; WorkingDir: "{app}"; Tasks: autostart
 
 [Run]
 ; Alte Regel immer entfernen, damit Neuinstallationen keine Duplikate erzeugen

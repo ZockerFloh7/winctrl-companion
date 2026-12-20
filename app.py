@@ -761,6 +761,12 @@ def put_settings():
     return jsonify(ok=True)
 
 
+def open_browser_on_start(argv=None):
+    """Open the management page only on a manual start, not from Windows autostart."""
+    args = sys.argv if argv is None else argv
+    return "--autostart" not in args
+
+
 def main():
     import pystray
     from PIL import Image, ImageDraw
@@ -792,7 +798,8 @@ def main():
     )
     
     try:
-        home()
+        if open_browser_on_start():
+            home()
         tray.run()
     finally:
         with active_process_lock:
