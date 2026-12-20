@@ -1,6 +1,7 @@
 """Tests run against the installed executor; no real desktop/system actions."""
 import ctypes
 import os
+import subprocess
 import tempfile
 import sys
 import types
@@ -194,8 +195,9 @@ class ExecutorTests(unittest.TestCase):
         self.volume.SetMute.assert_called_with(False, None)
 
     def test_window_actions(self):
-        for name, method in [('close', 'close'), ('minimize', 'minimize'), ('maximize', 'maximize'), ('focus', 'activate')]:
-            self.run_plan(block('winctrl_' + name + '_window', 'Editor'))
+        for block_type, method in [('winctrl_close_window', 'close'), ('winctrl_minimize_window', 'minimize'),
+                                   ('winctrl_maximize_window', 'maximize'), ('winctrl_focus_window', 'activate')]:
+            self.run_plan(block(block_type, 'Editor'))
             getattr(self.window, method).assert_called_once()
 
     def test_window_missing(self):
@@ -366,6 +368,127 @@ class ExecutorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.run_plan(block('winctrl_unknown'))
 
+    def test_start_app_empty(self):
+        for block_type in ('winctrl_start_app', 'winctrl_start_app_hidden'):
+            with self.subTest(block_type=block_type):
+                with self.assertRaisesRegex(ValueError, 'Kein Programm angegeben'):
+                    self.run_plan(block(block_type, '   '))
+
+    def test_open_url_browser_failure(self):
+        with patch('executor.webbrowser.open', return_value=False):
+            with self.assertRaisesRegex(RuntimeError, 'Browserstart fehlgeschlagen'):
+                self.run_plan(block('winctrl_open_url', 'https://example.invalid'))
+
+    def test_hotkey_normalizes_keys(self):
+        self.run_plan(block('winctrl_hotkey', ' Ctrl + Alt + S '))
+        self.gui.hotkey.assert_called_with('ctrl', 'alt', 's')
+
+    def test_hotkey_empty(self):
+        for value in ('', ' + '):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, 'Keine Taste angegeben'):
+                    self.run_plan(block('winctrl_hotkey', value))
+
+    def test_mouse_click_unknown(self):
+        with self.assertRaisesRegex(ValueError, 'Unbekannte Maustaste'):
+            self.run_plan(block('winctrl_mouse_click', 'side'))
+
+    def test_media_unknown(self):
+        with self.assertRaises(KeyError):
+            self.run_plan(block('winctrl_media', 'unbekannt'))
+
+    def test_wait_window_invalid_seconds(self):
+        for value in ('-1', 'nan', 'inf'):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, 'endliche Zahl'):
+                    self.run_plan(block('winctrl_wait_window', 'Editor', SECONDS=value))
+
+    def test_wait_window_empty_title(self):
+        with self.assertRaisesRegex(ValueError, 'Fenstertitel'):
+            self.run_plan(block('winctrl_wait_window', '', SECONDS=1))
+
+    def test_multiple_windows_warning(self):
+        second = Mock()
+        second.isMinimized = False
+        self.gui.getWindowsWithTitle.return_value = [self.window, second]
+        self.run_plan(block('winctrl_close_window', 'Editor'))
+        self.window.close.assert_called_once()
+        second.close.assert_not_called()
+        self.assertIn(('WARNING', '2 passende Fenster; verwende das erste: Editor'), self.logs)
+
+    def test_lock_failure(self):
+        win = types.SimpleNamespace(user32=types.SimpleNamespace(LockWorkStation=Mock(return_value=0)))
+        with patch.object(ctypes, 'windll', win, create=True):
+            with self.assertRaisesRegex(RuntimeError, 'Sperren fehlgeschlagen'):
+                self.run_plan(block('winctrl_lock_pc'))
+
+    def test_shutdown_failure(self):
+        with patch('executor.subprocess.run', side_effect=subprocess.CalledProcessError(1, 'shutdown')):
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.run_plan(block('winctrl_shutdown_pc'), {'allow_dangerous_actions': True})
+
+    def test_volume_limits(self):
+        self.run_plan(block('winctrl_volume', '0'))
+        self.volume.SetMasterVolumeLevelScalar.assert_called_with(0.0, None)
+        self.run_plan(block('winctrl_volume', '100'))
+        self.volume.SetMasterVolumeLevelScalar.assert_called_with(1.0, None)
+
+    def test_if_elseif_and_else(self):
+        b = inp(block('controls_if'), 'IF0', block('logic_boolean', BOOL='FALSE'))
+        inp(b, 'DO0', block('winctrl_return', 'first'))
+        inp(b, 'IF1', block('logic_boolean', BOOL='TRUE'))
+        inp(b, 'DO1', block('winctrl_return', 'second'))
+        inp(b, 'ELSE', block('winctrl_return', 'else'))
+        self.assertEqual(self.run_plan(b), 'second')
+
+        b = inp(block('controls_if'), 'IF0', block('logic_boolean', BOOL='FALSE'))
+        inp(b, 'DO0', block('winctrl_return', 'first'))
+        inp(b, 'ELSE', block('winctrl_return', 'else'))
+        self.assertEqual(self.run_plan(b), 'else')
+
+    def test_logic_constants(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        self.assertTrue(r.value(block('logic_boolean', BOOL='TRUE')))
+        self.assertFalse(r.value(block('logic_boolean', BOOL='FALSE')))
+        self.assertIsNone(r.value(block('logic_null')))
+
+    def test_logic_or(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        for a, c, expected in [('FALSE', 'FALSE', False), ('FALSE', 'TRUE', True), ('TRUE', 'FALSE', True)]:
+            with self.subTest(a=a, b=c):
+                expression = inp(block('logic_operation', OP='OR'), 'A', block('logic_boolean', BOOL=a))
+                inp(expression, 'B', block('logic_boolean', BOOL=c))
+                self.assertEqual(r.value(expression), expected)
+
+    def test_return_value_without_child(self):
+        self.assertEqual(self.run_plan(block('winctrl_return_value')), '')
+
+    def test_while_loop_break(self):
+        loop = inp(block('controls_whileUntil', MODE='WHILE'), 'BOOL', block('logic_boolean', BOOL='TRUE'))
+        inp(loop, 'DO', chain(block('winctrl_log', 'once'), block('controls_flow_statements', FLOW='BREAK'),
+                              block('winctrl_log', 'unreachable')))
+        self.run_plan(loop)
+        self.assertEqual(self.logs.count(('INFO', 'once')), 1)
+        self.assertNotIn(('INFO', 'unreachable'), self.logs)
+
+    def test_while_loop_continue(self):
+        assign = inp(block('variables_set', VAR='x'), 'VALUE', block('math_number', NUM=0))
+        condition = inp(block('logic_compare', OP='LT'), 'A', block('variables_get', VAR='x'))
+        inp(condition, 'B', block('math_number', NUM=3))
+        loop = inp(block('controls_whileUntil', MODE='WHILE'), 'BOOL', condition)
+        body = chain(inp(block('math_change', VAR='x'), 'DELTA', block('math_number', NUM=1)),
+                     block('winctrl_log', 'x'), block('controls_flow_statements', FLOW='CONTINUE'),
+                     block('winctrl_log', 'unreachable'))
+        inp(loop, 'DO', body)
+        self.run_plan(chain(assign, loop))
+        self.assertEqual(self.logs.count(('INFO', 'x')), 3)
+        self.assertNotIn(('INFO', 'unreachable'), self.logs)
+
+    def test_flow_invalid_mode(self):
+        loop = inp(block('winctrl_loop'), 'DO', block('controls_flow_statements', FLOW='JUMP'))
+        with self.assertRaisesRegex(ValueError, 'Ungültige Schleifensteuerung'):
+            self.run_plan(loop)
+
 
 
 REAL_REMEMBER_SCREENSHOT = ext.remember_screenshot
@@ -499,6 +622,16 @@ class ScreenshotTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     self.run_plan(block('winctrl_screenshot', value))
         self.grab.grab.assert_not_called()
+
+    def test_jpeg_and_bmp_formats(self):
+        for name, fmt, mode, options in [('shot.jpg', 'JPEG', 'RGB', {'quality': 90}),
+                                         ('shot.jpeg', 'JPEG', 'RGB', {'quality': 90}),
+                                         ('shot.bmp', 'BMP', 'RGBA', {})]:
+            with self.subTest(name=name):
+                target = os.path.join(self.dir, name)
+                self.run_plan(block('winctrl_screenshot', target))
+                self.assertTrue(os.path.isfile(target))
+                self.assertEqual(self.image.saved[-1], (target + '.tmp', fmt, mode, options))
 
     def test_grab_failure(self):
         self.grab.grab.side_effect = OSError('screen grab failed')
