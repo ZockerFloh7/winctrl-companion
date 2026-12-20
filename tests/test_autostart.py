@@ -47,6 +47,7 @@ class ShortcutTests(unittest.TestCase):
         with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", str(exe)):
             self.assertTrue(autostart.set_autostart(True))
         command = self.created_command()
+        exe = exe.resolve()
         self.assertIn(f"$s.TargetPath = '{exe}';", command)
         self.assertIn("$s.Arguments = '--autostart';", command)
 
@@ -59,6 +60,8 @@ class ShortcutTests(unittest.TestCase):
         with patch.object(autostart, "__file__", str(app_py)):
             self.assertTrue(autostart.set_autostart(True))
         command = self.created_command()
+        pythonw = pythonw.resolve()
+        app_py = app_py.resolve()
         self.assertIn(f"$s.TargetPath = '{pythonw}';", command)
         self.assertIn(f'''$s.Arguments = '"{app_py}" --autostart';''', command)
 
@@ -70,6 +73,7 @@ class ShortcutTests(unittest.TestCase):
         with patch.object(autostart, "__file__", str(app_py)):
             self.assertTrue(autostart.set_autostart(True))
         command = self.created_command()
+        start_bat = start_bat.resolve()
         self.assertIn(f"$s.TargetPath = '{start_bat}';", command)
         self.assertIn("$s.Arguments = '--autostart';", command)
 
