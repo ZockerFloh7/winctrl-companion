@@ -166,7 +166,7 @@ class CaptureTests(unittest.TestCase):
         self.image = Image.new("RGB", (20, 10), "blue")
 
     def test_capture_saves_png_and_returns_path(self):
-        with patch("wizards.wait_for_f8", side_effect=[(10, 20), (29, 39)]) as wait, \
+        with patch("screen_overlay.select_region", return_value=(10, 20, 30, 40)) as select, \
                 patch("vision.grab_region", return_value=self.image) as grab, \
                 patch("vision.time.strftime", return_value="20261220-120000"):
             result = vision.capture_reference(self.dir, timeout=5)
@@ -176,17 +176,10 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(saved.format, "PNG")
             self.assertEqual(saved.size, (20, 10))
         grab.assert_called_once_with((10, 20, 30, 40))
-        self.assertEqual([c.args for c in wait.call_args_list], [(5,), (5,)])
-
-    def test_capture_accepts_reversed_corners(self):
-        with patch("wizards.wait_for_f8", side_effect=[(29, 39), (10, 20)]), \
-                patch("vision.grab_region", return_value=self.image) as grab, \
-                patch("vision.time.strftime", return_value="20261220-120000"):
-            vision.capture_reference(self.dir)
-        grab.assert_called_once_with((10, 20, 30, 40))
+        select.assert_called_once_with(timeout=5)
 
     def test_capture_does_not_overwrite_existing_name(self):
-        with patch("wizards.wait_for_f8", side_effect=[(10, 20), (29, 39), (10, 20), (29, 39)]), \
+        with patch("screen_overlay.select_region", return_value=(10, 20, 30, 40)), \
                 patch("vision.grab_region", return_value=self.image), \
                 patch("vision.time.strftime", return_value="20261220-120000"):
             first = vision.capture_reference(self.dir)
@@ -197,25 +190,28 @@ class CaptureTests(unittest.TestCase):
         self.assertTrue(os.path.isfile(second))
 
     def test_capture_area_too_small(self):
-        with patch("wizards.wait_for_f8", side_effect=[(10, 20), (13, 20)]), \
+        with patch("screen_overlay.select_region", side_effect=ValueError("Der gewählte Bereich ist zu klein.")), \
                 patch("vision.grab_region") as grab:
             with self.assertRaisesRegex(ValueError, "zu klein"):
                 vision.capture_reference(self.dir)
         grab.assert_not_called()
         self.assertFalse((Path(self.dir) / "images").exists())
 
-    def test_capture_timeouts_name_the_corner(self):
-        with patch("wizards.wait_for_f8", side_effect=TimeoutError("F8 wurde nicht gedrückt.")):
-            with self.assertRaisesRegex(TimeoutError, "Erste Ecke"):
+    def test_capture_timeout(self):
+        with patch("screen_overlay.select_region", side_effect=TimeoutError("Zeitüberschreitung bei der Auswahl.")):
+            with self.assertRaisesRegex(TimeoutError, "Zeitüberschreitung"):
                 vision.capture_reference(self.dir)
-        with patch("wizards.wait_for_f8", side_effect=[(10, 20), TimeoutError("F8 wurde nicht gedrückt.")]):
-            with self.assertRaisesRegex(TimeoutError, "Zweite Ecke"):
+
+    def test_capture_cancelled(self):
+        import screen_overlay
+        with patch("screen_overlay.select_region", side_effect=screen_overlay.OverlayCancelled("Aufnahme abgebrochen.")):
+            with self.assertRaisesRegex(screen_overlay.OverlayCancelled, "abgebrochen"):
                 vision.capture_reference(self.dir)
 
     def test_save_failure_removes_temp_file(self):
         broken = Mock()
         broken.save.side_effect = OSError("Datenträger voll")
-        with patch("wizards.wait_for_f8", side_effect=[(10, 20), (29, 39)]), \
+        with patch("screen_overlay.select_region", return_value=(10, 20, 30, 40)), \
                 patch("vision.grab_region", return_value=broken), \
                 patch("vision.time.strftime", return_value="20261220-120000"):
             with self.assertRaisesRegex(OSError, "Datenträger voll"):

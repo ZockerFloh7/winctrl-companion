@@ -194,7 +194,7 @@ def wizard_cancel():
 @app.post("/api/wizard/pointer/capture")
 def wizard_pointer_capture():
     try:
-        x, y = wizards.wait_for_f8()
+        x, y = wizards.select_point()
         return jsonify(ok=True, x=x, y=y)
     except wizards.WaitCancelled as e:
         return jsonify(error=str(e)), 409
@@ -215,7 +215,7 @@ def wizard_windows():
 @app.post("/api/wizard/area/capture")
 def wizard_area_capture():
     try:
-        return jsonify(ok=True, area=wizards.wait_for_f8_area())
+        return jsonify(ok=True, area=wizards.area_text())
     except wizards.WaitCancelled as e:
         return jsonify(error=str(e)), 409
     except TimeoutError as e:

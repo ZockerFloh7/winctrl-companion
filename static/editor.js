@@ -91,15 +91,18 @@ definitions.push({type: "winctrl_clipboard", message0: "Zwischenablage lesen", o
 
 definitions.push({
     type: "winctrl_screenshot",
-    message0: "Screenshot speichern unter %1 Bildschirm %2",
+    message0: "Screenshot speichern unter %1 Bildschirm %2 Bereich %3",
     args0: [
         {type: "field_input", name: "VALUE", text: "%USERPROFILE%\\Pictures\\WinCtrl\\screenshot.png"},
-        {type: "field_dropdown", name: "SCREEN", options: [["Alle Monitore", "all"], ["Hauptmonitor", "primary"], ["Zweiter Monitor", "secondary"]]}
+        {type: "field_dropdown", name: "SCREEN", options: [["Alle Monitore", "all"], ["Hauptmonitor", "primary"], ["Zweiter Monitor", "secondary"]]},
+        {type: "field_input", name: "AREA", text: ""}
     ],
     previousStatement: null,
     nextStatement: null,
     colour: 200,
     tooltip: "Speichert ein Bildschirmfoto ohne externes Programm. Format nach Endung: .png, .jpg oder .bmp. " +
+        "Bereich leer = ganzer Bildschirm. Sonst links,oben,rechts,unten – am besten mit dem Assistenten aufziehen. " +
+        "Die Bildschirm-Auswahl gilt nur, wenn der Bereich leer ist. " +
         "„Zweiter Monitor“ ist der Monitor neben dem Hauptmonitor, bei mehreren der linke. " +
         "%VARIABLEN% werden ersetzt, {zeit} wird zu einem Zeitstempel (z. B. screenshot_{zeit}.png). " +
         "Eine vorhandene Datei wird überschrieben."
@@ -484,7 +487,7 @@ definitions.push({type:"winctrl_process_running",message0:"Prozess läuft %1",ar
 definitions.push({type:"winctrl_if_process",message0:"Wenn Prozess läuft %1",args0:[{type:"field_input",name:"VALUE",text:"notepad.exe"}],message1:"dann %1",args1:[{type:"input_statement",name:"DO"}],message2:"sonst %1",args2:[{type:"input_statement",name:"ELSE"}],previousStatement:null,nextStatement:null,colour:210});
 definitions.push({type:"winctrl_wait_window",message0:"Warten bis Fenster existiert %1 maximal %2 Sekunden",args0:[{type:"field_input",name:"VALUE",text:"Editor"},{type:"field_number",name:"SECONDS",value:10,min:0,max:7200}],previousStatement:null,nextStatement:null,colour:290});
 definitions.push({type:"winctrl_loop",message0:"Wiederhole bis Abbruch %1",args0:[{type:"input_statement",name:"DO"}],previousStatement:null,nextStatement:null,colour:120,tooltip:"Mit Schleife abbrechen beenden. Das Aktionszeitlimit bleibt aktiv."});
-const OCR_TOOLTIP = "Texterkennung mit Tesseract. Bereich leer = ganzer Bildschirm, sonst links,oben,rechts,unten. Am besten mit dem Assistenten aufnehmen.";
+const OCR_TOOLTIP = "Texterkennung mit Tesseract. Bereich leer = ganzer Bildschirm, sonst links,oben,rechts,unten. Am besten mit dem Assistenten aufnehmen: Block auswählen, dann Bereich im Vollbild aufziehen.";
 function ocrArgs() {
     return [
         {type: "field_input", name: "AREA", text: ""},
@@ -606,7 +609,7 @@ function imageArgs() {
         {type: "field_number", name: "CONFIDENCE", value: 0.9, min: 0.1, max: 1, precision: 2}
     ];
 }
-const IMAGE_TOOLTIP = "Referenzbild (.png, .jpg oder .bmp). Am besten mit dem Assistenten aufnehmen: Block auswählen, dann zwei Ecken mit F8 markieren.";
+const IMAGE_TOOLTIP = "Referenzbild (.png, .jpg oder .bmp). Am besten mit dem Assistenten aufnehmen: Block auswählen, dann ein Rechteck um das Motiv aufziehen.";
 definitions.push({
     type: "winctrl_image_exists",
     message0: "Bild gefunden %1 Bildschirm %2 Konfidenz %3",
@@ -656,7 +659,7 @@ const wizardWindowBlocks = new Set([
 const wizardImageBlocks = new Set([
     "winctrl_image_exists", "winctrl_image_position", "winctrl_wait_image", "winctrl_click_image"
 ]);
-const wizardAreaBlocks = new Set(["winctrl_read_text", "winctrl_wait_text", "winctrl_click_text"]);
+const wizardAreaBlocks = new Set(["winctrl_read_text", "winctrl_wait_text", "winctrl_click_text", "winctrl_screenshot"]);
 let wizardBlockId = null;
 let wizardTimer = null;
 let wizardDismissed = null;
@@ -721,7 +724,7 @@ document.addEventListener("keydown", e => {
     }
 });
 
-async function runCapture(btn, blockId, url, failPrefix, apply) {
+async function runCapture(btn, blockId, url, failPrefix, busyText, apply) {
     if (wizardCapture) cancelWizardCapture();
     const label = btn.textContent;
     const controller = new AbortController();
@@ -732,7 +735,7 @@ async function runCapture(btn, blockId, url, failPrefix, apply) {
     const cap = {controller, btn, label, cancelBtn, cancelled: false};
     wizardCapture = cap;
     btn.disabled = true;
-    btn.textContent = "Warte auf F8 …";
+    btn.textContent = busyText;
     document.getElementById("wizardActions").append(cancelBtn);
     try {
         const res = await api(url, {...jsonRequest("POST", {}), signal: controller.signal});
@@ -747,17 +750,17 @@ async function runCapture(btn, blockId, url, failPrefix, apply) {
 }
 
 function capturePointer(btn, blockId) {
-    return runCapture(btn, blockId, "/api/wizard/pointer/capture", "Position nicht aufgenommen: ",
+    return runCapture(btn, blockId, "/api/wizard/pointer/capture", "Position nicht aufgenommen: ", "Position wählen …",
         (p, id) => fillSelectedField(`${p.x},${p.y}`, id));
 }
 
 function captureReference(btn, blockId) {
-    return runCapture(btn, blockId, "/api/wizard/image/capture", "Referenzbild nicht aufgenommen: ",
+    return runCapture(btn, blockId, "/api/wizard/image/capture", "Referenzbild nicht aufgenommen: ", "Rechteck aufziehen …",
         (res, id) => fillSelectedField(res.path, id, "IMAGE"));
 }
 
 function captureArea(btn, blockId) {
-    return runCapture(btn, blockId, "/api/wizard/area/capture", "Bereich nicht aufgenommen: ",
+    return runCapture(btn, blockId, "/api/wizard/area/capture", "Bereich nicht aufgenommen: ", "Bereich aufziehen …",
         (res, id) => fillSelectedField(res.area, id, "AREA"));
 }
 
@@ -864,9 +867,9 @@ function updateWizard() {
     info.replaceChildren();
     if (kind === "point") {
         title.textContent = "Assistent: Mausposition";
-        info.append("Maus auf die Zielstelle stellen, dann F8 drücken. ", live);
+        info.append("WinCtrl zeigt den Bildschirm im Vollbild. Maus auf die Zielstelle bewegen, Zoom nutzen, dann klicken. Esc bricht ab. ", live);
         const btn = document.createElement("button");
-        btn.textContent = "Position mit F8 aufnehmen";
+        btn.textContent = "Position mit Maus wählen";
         btn.onclick = () => capturePointer(btn, wizardBlockId);
         actions.append(btn);
         const tick = async () => {
@@ -881,7 +884,7 @@ function updateWizard() {
         wizardTimer = setInterval(tick, 400);
     } else if (kind === "image") {
         title.textContent = "Assistent: Bilderkennung";
-        info.textContent = "Referenzbild aufnehmen: Maus auf die linke obere Ecke, F8 drücken; dann auf die rechte untere Ecke, F8 drücken. Das Bild wird automatisch gespeichert.";
+        info.textContent = "Referenzbild aufnehmen: „Referenzbild aufnehmen“ klicken und im Vollbild ein Rechteck um das Motiv aufziehen. Das Bild wird automatisch gespeichert.";
         const btn = document.createElement("button");
         btn.textContent = "Referenzbild aufnehmen";
         btn.onclick = () => captureReference(btn, wizardBlockId);
@@ -890,10 +893,10 @@ function updateWizard() {
         pick.onclick = () => showTemplatePicker(wizardBlockId);
         actions.append(btn, pick);
     } else if (kind === "area") {
-        title.textContent = "Assistent: OCR-Bereich";
-        info.textContent = "Leeres Bereichsfeld = ganzer Bildschirm. Für einen Ausschnitt: Maus auf die linke obere Ecke, F8 drücken; dann auf die rechte untere Ecke, F8 drücken.";
+        title.textContent = "Assistent: Bereich";
+        info.textContent = "„Bereich aufziehen“ klicken und im Vollbild ein Rechteck aufziehen. Leeres Bereichsfeld = ganzer Bildschirm.";
         const pick = document.createElement("button");
-        pick.textContent = "Bereich mit 2× F8 aufnehmen";
+        pick.textContent = "Bereich aufziehen (Vollbild)";
         pick.onclick = () => captureArea(pick, wizardBlockId);
         const clear = document.createElement("button");
         clear.textContent = "Bereich leeren (ganzer Bildschirm)";

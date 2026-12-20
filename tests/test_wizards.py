@@ -1,5 +1,4 @@
-"""Editor wizard helpers and endpoints; no real cursor, windows or key presses."""
-import ctypes
+"""Editor wizard helpers and endpoints; no real cursor, windows or screen overlay."""
 import sys
 import types
 import unittest
@@ -9,6 +8,7 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import app
+import screen_overlay
 import wizards
 
 
@@ -27,61 +27,30 @@ class PointerTests(unittest.TestCase):
     def test_window_titles_cleaned_sorted_unique(self):
         self.assertEqual(wizards.window_titles(), ["cmd", "Editor - demo.txt"])
 
-    def test_wait_for_f8_returns_position(self):
-        user32 = types.SimpleNamespace(GetAsyncKeyState=Mock(side_effect=[0, 0, 0x8000]))
-        win = types.SimpleNamespace(user32=user32)
-        with patch.object(ctypes, "windll", win, create=True), patch.object(wizards.time, "sleep") as sleep:
-            self.assertEqual(wizards.wait_for_f8(timeout=10, poll=0), (120, 340))
-        self.assertEqual(user32.GetAsyncKeyState.call_count, 3)
-        self.assertTrue(all(call.args == (0x77,) for call in user32.GetAsyncKeyState.call_args_list))
-        self.assertEqual(sleep.call_count, 1)
 
-    def test_wait_for_f8_ignores_key_held_at_start(self):
-        user32 = types.SimpleNamespace(GetAsyncKeyState=Mock(side_effect=[0x8000, 0, 0, 0x8000]))
-        win = types.SimpleNamespace(user32=user32)
-        with patch.object(ctypes, "windll", win, create=True), patch.object(wizards.time, "sleep") as sleep:
-            self.assertEqual(wizards.wait_for_f8(timeout=10, poll=0), (120, 340))
-        self.assertEqual(user32.GetAsyncKeyState.call_count, 4)
-        self.assertEqual(sleep.call_count, 2)
+class SelectionTests(unittest.TestCase):
+    def test_area_text_from_region(self):
+        with patch("wizards.select_region", return_value=(10, 20, 300, 400)) as select:
+            self.assertEqual(wizards.area_text(5), "10,20,300,400")
+        select.assert_called_once_with(5)
 
-    def test_wait_for_f8_timeout(self):
-        user32 = types.SimpleNamespace(GetAsyncKeyState=Mock(return_value=0))
-        win = types.SimpleNamespace(user32=user32)
-        clock = [0.0]
+    def test_select_point_uses_overlay(self):
+        with patch("screen_overlay.pick_point", return_value=(7, 8)) as pick:
+            self.assertEqual(wizards.select_point(9), (7, 8))
+        pick.assert_called_once_with(timeout=9)
 
-        def monotonic():
-            clock[0] += 1.0
-            return clock[0]
+    def test_select_region_uses_overlay(self):
+        with patch("screen_overlay.select_region", return_value=(1, 2, 3, 4)) as select:
+            self.assertEqual(wizards.select_region(9), (1, 2, 3, 4))
+        select.assert_called_once_with(timeout=9)
 
-        with patch.object(ctypes, "windll", win, create=True), \
-                patch.object(wizards.time, "monotonic", side_effect=monotonic), \
-                patch.object(wizards.time, "sleep"):
-            with self.assertRaisesRegex(TimeoutError, "F8"):
-                wizards.wait_for_f8(timeout=2)
-        user32.GetAsyncKeyState.assert_called_once_with(0x77)
+    def test_cancel_wait_stops_overlay(self):
+        with patch("screen_overlay.cancel") as cancel:
+            wizards.cancel_wait()
+        cancel.assert_called_once_with()
 
-
-class AreaTests(unittest.TestCase):
-    def test_area_from_two_corners(self):
-        with patch("wizards.wait_for_f8", side_effect=[(10, 20), (300, 400)]):
-            self.assertEqual(wizards.wait_for_f8_area(5), "10,20,300,400")
-
-    def test_area_accepts_reversed_corners(self):
-        with patch("wizards.wait_for_f8", side_effect=[(300, 400), (10, 20)]):
-            self.assertEqual(wizards.wait_for_f8_area(5), "10,20,300,400")
-
-    def test_area_too_small(self):
-        with patch("wizards.wait_for_f8", side_effect=[(10, 20), (13, 20)]):
-            with self.assertRaisesRegex(ValueError, "zu klein"):
-                wizards.wait_for_f8_area(5)
-
-    def test_area_timeouts_name_the_corner(self):
-        with patch("wizards.wait_for_f8", side_effect=TimeoutError("F8 wurde nicht gedrückt.")):
-            with self.assertRaisesRegex(TimeoutError, "Erste Ecke"):
-                wizards.wait_for_f8_area(5)
-        with patch("wizards.wait_for_f8", side_effect=[(10, 20), TimeoutError("F8 wurde nicht gedrückt.")]):
-            with self.assertRaisesRegex(TimeoutError, "Zweite Ecke"):
-                wizards.wait_for_f8_area(5)
+    def test_cancelled_exception_is_shared(self):
+        self.assertIs(wizards.WaitCancelled, screen_overlay.OverlayCancelled)
 
 
 class WizardEndpointTests(unittest.TestCase):
@@ -109,24 +78,31 @@ class WizardEndpointTests(unittest.TestCase):
         self.assertEqual(r.get_json(), {"ok": True, "titles": ["Editor", "cmd"]})
 
     def test_capture_requires_session_key(self):
-        with patch("wizards.wait_for_f8", return_value=(5, 6)):
+        with patch("wizards.select_point", return_value=(5, 6)) as select:
             r = self.client.post("/api/wizard/pointer/capture", json={}, base_url=self.base)
         self.assertEqual(r.status_code, 403)
+        select.assert_not_called()
 
     def test_capture_endpoint(self):
-        with patch("wizards.wait_for_f8", return_value=(5, 6)):
+        with patch("wizards.select_point", return_value=(5, 6)):
             r = self.client.post("/api/wizard/pointer/capture", json={}, headers=self.headers, base_url=self.base)
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.get_json(), {"ok": True, "x": 5, "y": 6})
 
     def test_capture_timeout(self):
-        with patch("wizards.wait_for_f8", side_effect=TimeoutError("F8 wurde nicht gedrückt.")):
+        with patch("wizards.select_point", side_effect=TimeoutError("Zeitüberschreitung bei der Auswahl.")):
             r = self.client.post("/api/wizard/pointer/capture", json={}, headers=self.headers, base_url=self.base)
         self.assertEqual(r.status_code, 408)
-        self.assertEqual(r.get_json(), {"error": "F8 wurde nicht gedrückt."})
+        self.assertEqual(r.get_json(), {"error": "Zeitüberschreitung bei der Auswahl."})
+
+    def test_capture_cancelled(self):
+        with patch("wizards.select_point", side_effect=wizards.WaitCancelled("Aufnahme abgebrochen.")):
+            r = self.client.post("/api/wizard/pointer/capture", json={}, headers=self.headers, base_url=self.base)
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.get_json(), {"error": "Aufnahme abgebrochen."})
 
     def test_area_capture_endpoint(self):
-        with patch("wizards.wait_for_f8_area", return_value="10,20,300,400") as capture:
+        with patch("wizards.area_text", return_value="10,20,300,400") as capture:
             r = self.client.post("/api/wizard/area/capture", json={}, headers=self.headers, base_url=self.base)
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.get_json(), {"ok": True, "area": "10,20,300,400"})
@@ -134,19 +110,20 @@ class WizardEndpointTests(unittest.TestCase):
 
     def test_area_capture_endpoint_errors(self):
         cases = [
-            (TimeoutError("Erste Ecke: F8 wurde nicht gedrückt."), 408),
+            (TimeoutError("Zeitüberschreitung bei der Auswahl."), 408),
             (ValueError("Der gewählte Bereich ist zu klein."), 400),
             (RuntimeError("kaputt"), 500),
+            (wizards.WaitCancelled("Aufnahme abgebrochen."), 409),
         ]
         for error, status in cases:
             with self.subTest(status=status):
-                with patch("wizards.wait_for_f8_area", side_effect=error):
+                with patch("wizards.area_text", side_effect=error):
                     r = self.client.post("/api/wizard/area/capture", json={}, headers=self.headers, base_url=self.base)
                 self.assertEqual(r.status_code, status)
                 self.assertEqual(r.get_json(), {"error": str(error)})
 
     def test_area_capture_requires_session_key(self):
-        with patch("wizards.wait_for_f8_area", return_value="1,2,3,4") as capture:
+        with patch("wizards.area_text", return_value="1,2,3,4") as capture:
             r = self.client.post("/api/wizard/area/capture", json={}, base_url=self.base)
         self.assertEqual(r.status_code, 403)
         capture.assert_not_called()
@@ -160,9 +137,10 @@ class WizardEndpointTests(unittest.TestCase):
 
     def test_image_capture_endpoint_errors(self):
         cases = [
-            (TimeoutError("Erste Ecke: F8 wurde nicht gedrückt."), 408),
+            (TimeoutError("Zeitüberschreitung bei der Auswahl."), 408),
             (ValueError("Der gewählte Bereich ist zu klein."), 400),
             (RuntimeError("Bildschirmaufnahme fehlgeschlagen"), 500),
+            (wizards.WaitCancelled("Aufnahme abgebrochen."), 409),
         ]
         for error, status in cases:
             with self.subTest(status=status):

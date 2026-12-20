@@ -152,11 +152,10 @@ def delete_reference(data_dir, name):
     path.unlink()
 
 
-def capture_reference(data_dir, timeout=30.0):
-    """Two F8 presses mark top-left and bottom-right corners; save that area and return its path."""
-    import wizards
+def capture_reference(data_dir, timeout=120.0):
+    """Drag a rectangle on the screen; save that area as reference image and return its path."""
+    import screen_overlay
 
-    area = wizards.wait_for_f8_area(timeout)
-    left, top, right, bottom = (int(part) for part in area.split(","))
-    image = grab_region((left, top, right + 1, bottom + 1))
+    rect = screen_overlay.select_region(timeout=timeout)
+    image = grab_region(rect)
     return save_reference(image, data_dir)

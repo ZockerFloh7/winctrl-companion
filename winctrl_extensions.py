@@ -133,10 +133,11 @@ def secondary_monitor(monitors):
     return others[0]
 
 
-def screenshot(path, screen="all"):
+def screenshot(path, screen="all", area=""):
     """Capture the screen into an image file; returns (absolute path, (width, height)).
 
     screen: "all" (all monitors), "primary" or "secondary" (see secondary_monitor).
+    area: optional "links,oben,rechts,unten"; overrides the screen selection.
     "{zeit}" in the path becomes a timestamp. The file is written under a
     temporary name first and then renamed, so a reader polling the file never
     sees a half-written image.
@@ -153,8 +154,11 @@ def screenshot(path, screen="all"):
         raise ValueError("Der Screenshot-Pfad muss auf .png, .jpg oder .bmp enden.")
     if screen not in ("all", "primary", "secondary"):
         raise ValueError("Unbekannte Bildschirmauswahl.")
+    rect = ocr.parse_area(area)
     try:
-        if screen == "secondary":
+        if rect is not None:
+            image = ImageGrab.grab(bbox=rect, all_screens=True)
+        elif screen == "secondary":
             image = ImageGrab.grab(bbox=secondary_monitor(list_monitors()), all_screens=True)
         else:
             image = ImageGrab.grab(all_screens=screen == "all")
@@ -352,7 +356,7 @@ def extend_runner(Base):
                         window.restore()
                     window.activate()
             elif t == "winctrl_screenshot":
-                target, (width, height) = screenshot(value, self.field(b, "SCREEN", "all"))
+                target, (width, height) = screenshot(value, self.field(b, "SCREEN", "all"), self.field(b, "AREA", ""))
                 self.last_screenshot = target
                 self.emit("INFO", f"Screenshot gespeichert: {target} ({width}x{height})")
                 try:

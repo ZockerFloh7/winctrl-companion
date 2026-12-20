@@ -790,6 +790,19 @@ class ScreenshotTests(unittest.TestCase):
         self.assertTrue(os.path.isfile(target))
         self.assertIn(('WARNING', 'Screenshot gespeichert, aber /screenshot/last nicht aktualisiert: schreibgeschützt'), self.logs)
 
+    def test_area_crops_screenshot(self):
+        target = os.path.join(self.dir, 'shot.png')
+        self.run_plan(block('winctrl_screenshot', target, SCREEN='all', AREA='10,20,300,400'))
+        self.grab.grab.assert_called_once_with(bbox=(10, 20, 300, 400), all_screens=True)
+        self.assertTrue(os.path.isfile(target))
+
+    def test_invalid_area_is_rejected(self):
+        target = os.path.join(self.dir, 'shot.png')
+        with self.assertRaisesRegex(ValueError, 'Bereich'):
+            self.run_plan(block('winctrl_screenshot', target, AREA='10,20'))
+        self.grab.grab.assert_not_called()
+        self.assertEqual(os.listdir(self.dir), [])
+
     def test_remember_writes_pointer(self):
         import json
         import storage

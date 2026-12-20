@@ -20,7 +20,7 @@ Blockly zusammengestellt.
 - Zwischenablage füllen und Windows-Benachrichtigungen senden
 - Fehlerbehandlung: Fehler abfangen, Abläufe wiederholen, letzte Fehlermeldung lesen
 - Fenster verschieben, Größe ändern und Position sowie Größe lesen
-- Globale Tastenkürzel als Trigger für Aktionen, z.B. `ctrl+alt+h`
+- Bildschirm-Auswahl im Vollbild: Rechteck aufziehen oder Punkt klicken, mit Zoom-Lupe und Cursor für OCR-Bereiche, Screenshots, Bilderkennung und Klickpositionen
 - Aktionen testen, Logs anzeigen und Rückgabewerte senden
 - Aktionszeitlimit und manueller Abbruch des Aktions-Workers
 - Optionaler Autostart bei der Windows-Anmeldung
@@ -64,8 +64,7 @@ Die Verwaltung läuft lokal unter:
 
 http://127.0.0.1:5050/
 
-Der Blockly-Editor lädt derzeit Blockly-Dateien von einem externen CDN.
-Die EXE ist deshalb keine vollständig offline verfügbare Anwendung.
+Der Blockly-Editor ist in der EXE enthalten und braucht kein Internet.
 
 ## Verbindung mit ioBroker
 
@@ -97,6 +96,9 @@ Bildschirm ohne externes Programm, also auch ohne Konsolenfenster.
   Der zweite Monitor ist der neben dem Hauptmonitor; bei mehr als zwei
   Monitoren der linke der übrigen. Ist keiner angeschlossen, meldet die
   Aktion einen Fehler.
+- Bereich (optional): `links,oben,rechts,unten`. Leer = ganze Bildschirm-Auswahl.
+  Ist ein Bereich gesetzt, gilt die Bildschirm-Auswahl nicht. Im Editor:
+  Block auswählen, dann „Bereich aufziehen“ und im Vollbild das Rechteck aufziehen.
 - Format nach Dateiendung: `.png`, `.jpg` oder `.bmp`
 - Umgebungsvariablen wie `%USERPROFILE%` werden ersetzt.
 - `{zeit}` im Dateinamen wird zu einem Zeitstempel, z. B.
@@ -149,9 +151,10 @@ Die Kategorie „Bilderkennung“ enthält vier Blöcke:
 - „Auf Bild klicken“: sucht das Bild und klickt auf seine Mitte (links, rechts, Doppelklick, Mitte).
 
 Referenzbild aufnehmen: Im Editor einen Bildblock anklicken. In der
-Assistentenleiste „Referenzbild aufnehmen“ wählen. Die Maus auf die linke
-obere Ecke legen und F8 drücken, dann auf die rechte untere Ecke und wieder
-F8. Das Bild wird als PNG unter `%LOCALAPPDATA%\WinCtrl\data\images`
+Assistentenleiste „Referenzbild aufnehmen“ wählen. Der Bildschirm wird
+abgedunkelt. Mit gedrückter linker Maustaste ein Rechteck um das Motiv
+aufziehen. Eine runde Zoom-Lupe folgt der Maus, Esc oder Rechtsklick bricht
+ab. Das Bild wird als PNG unter `%LOCALAPPDATA%\WinCtrl\data\images`
 gespeichert (im Quellbetrieb unter `data\images`). Der Pfad wird automatisch
 in den Block eingetragen. Die Konfidenz ist pro Block einstellbar (0,1 bis 1,
 Standard 0,9). Über „Gespeicherte Vorlage wählen“ lassen sich vorhandene
@@ -171,8 +174,9 @@ Die Kategorie „OCR“ enthält drei Blöcke:
 
 Bereichsfeld: leer = ganzer Bildschirm. Sonst `links,oben,rechts,unten`.
 Im Editor erscheint bei einem OCR-Block in der Assistentenleiste die Option
-„Bereich mit 2× F8 aufnehmen“: Maus auf die linke obere Ecke, F8 drücken,
-dann auf die rechte untere Ecke und wieder F8. Sprache: Deutsch + Englisch,
+„Bereich aufziehen (Vollbild)“: Der Bildschirm wird abgedunkelt. Mit
+gedrückter linker Maustaste ein Rechteck aufziehen. Eine runde Zoom-Lupe
+folgt der Maus, Esc oder Rechtsklick bricht ab. Sprache: Deutsch + Englisch,
 Deutsch oder Englisch.
 
 OCR braucht Tesseract. Das Setup hat dafür die Option „Tesseract OCR
@@ -180,6 +184,14 @@ nachladen“ (nutzt winget, braucht Internet und Adminrechte). Alternativ
 tesseract selbst installieren oder `WINCTRL_TESSERACT` auf den Pfad von
 `tesseract.exe` setzen. Für die Sprache Deutsch muss das Sprachpaket `deu`
 in Tesseract vorhanden sein.
+
+## Mausposition wählen
+
+Bei den Blöcken „Maus bewegen zu X,Y“, „Mit linker Taste ziehen zu X,Y“ und
+„Maus bewegen zu X,Y und klicken“ zeigt die Assistentenleiste
+„Position mit Maus wählen“. Der Bildschirm wird abgedunkelt. Eine runde
+Zoom-Lupe mit Fadenkreuz folgt der Maus. Ein Linksklick übernimmt die
+Position, Esc oder Rechtsklick bricht ab.
 
 ## Datenspeicherung
 
