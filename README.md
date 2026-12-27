@@ -18,7 +18,7 @@ Blockly zusammengestellt.
 - Bilderkennung: Referenzbild auf dem Bildschirm suchen, anklicken oder darauf warten
 - Texterkennung (OCR) mit Tesseract: Text lesen, auf Text warten, auf Text klicken
 - Bildschirm ein- und ausschalten (alle Monitore zusammen). Das Einschalten per Block klappt nicht bei jedem Monitor; Maus oder Tastatur weckt den Bildschirm zuverlässig.
-- Zwischenablage füllen und Windows-Benachrichtigungen senden
+- Zwischenablage füllen und Benachrichtigungen senden: Windows intern (Toast) oder als Popup-Fenster mit Dauer, Größe, Position und Stil
 - Fehlerbehandlung: Fehler abfangen, Abläufe wiederholen, letzte Fehlermeldung lesen
 - Fenster verschieben, Größe ändern und Position sowie Größe lesen
 - Bildschirm-Auswahl im Vollbild: Rechteck aufziehen oder Punkt klicken, mit Zoom-Lupe und Cursor für OCR-Bereiche, Screenshots, Bilderkennung und Klickpositionen
@@ -241,6 +241,27 @@ nachladen“ (nutzt winget, braucht Internet und Adminrechte). Alternativ
 tesseract selbst installieren oder `WINCTRL_TESSERACT` auf den Pfad von
 `tesseract.exe` setzen. Für die Sprache Deutsch muss das Sprachpaket `deu`
 in Tesseract vorhanden sein.
+
+## Benachrichtigungen
+
+Der Block „Benachrichtigung“ sendet wahlweise eine Windows-Benachrichtigung
+(Toast) oder zeigt ein eigenes Popup-Fenster.
+
+- **Windows intern**: normale Windows-Benachrichtigung. Dauer, Größe, Position
+  und Stil gelten hier nicht.
+- **Popup-Fenster**: erscheint über allen Fenstern. Einstellungen:
+  - Dauer in Sekunden (1 bis 600), danach schließt das Popup automatisch.
+  - Größe als `Breite,Höhe` in Pixeln (Standard `380,120`).
+  - Position: oben rechts, oben links, unten rechts, unten links oder Mitte
+    (bezogen auf den Hauptbildschirm, oberhalb der Taskleiste).
+  - Stil: Dunkel, Hell oder Blau.
+  - Balken am linken Rand: An oder Aus.
+  - Text zentrieren: An oder Aus. Gilt nur für den Text, nicht für den Titel.
+  - Vollbild: An oder Aus. Im Vollbild deckt das Popup den ganzen
+    Hauptbildschirm ab (auch die Taskleiste) und ignoriert Größe und Position.
+
+Das Popup schließt auch per Klick auf × oder mit der Esc-Taste. Der Block
+wartet, bis das Popup geschlossen ist, und läuft danach weiter.
 
 ## Mausposition wählen
 

@@ -471,12 +471,28 @@ def extend_runner(Base):
             elif t == "winctrl_notify":
                 import notifications
 
+                kind = str(self.field(b, "TYPE", "windows")).strip().lower()
                 title = self.field(b, "TITLE") or "WinCtrl"
                 message = str(self.field(b, "MESSAGE")).strip()
                 if not message:
                     raise ValueError("Bitte einen Benachrichtigungstext angeben.")
-                notifications.toast(title, message)
-                self.emit("INFO", f"Benachrichtigung gesendet: {title}")
+                if kind == "windows":
+                    notifications.toast(title, message)
+                    self.emit("INFO", f"Benachrichtigung gesendet: {title}")
+                elif kind == "popup":
+                    notifications.popup(
+                        title, message,
+                        duration=self.field(b, "DURATION", 5),
+                        size=self.field(b, "SIZE", notifications.POPUP_DEFAULT_SIZE),
+                        position=self.field(b, "POSITION", "top_right"),
+                        style=self.field(b, "STYLE", "dark"),
+                        bar=self.field(b, "BAR", "on"),
+                        center=self.field(b, "CENTER", "off"),
+                        fullscreen=self.field(b, "FULLSCREEN", "off"),
+                    )
+                    self.emit("INFO", f"Popup angezeigt: {title}")
+                else:
+                    raise ValueError("Benachrichtigungs-Typ muss Windows oder Popup sein.")
             else:
                 return super().perform(b)
     return ExtendedRunner

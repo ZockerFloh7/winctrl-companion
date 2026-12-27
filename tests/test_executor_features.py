@@ -157,6 +157,30 @@ class ExecutorTests(unittest.TestCase):
                 self.run_plan(block('winctrl_notify', TITLE='Titel', MESSAGE='   '))
         toast.assert_not_called()
 
+    def test_notify_popup(self):
+        with patch('notifications.popup') as popup:
+            self.run_plan(block('winctrl_notify', TYPE='popup', TITLE='Titel', MESSAGE='Text',
+                                DURATION='7', SIZE='400,150', POSITION='bottom_left', STYLE='light',
+                                BAR='off', CENTER='on', FULLSCREEN='on'))
+        popup.assert_called_once_with('Titel', 'Text', duration='7', size='400,150',
+                                      position='bottom_left', style='light',
+                                      bar='off', center='on', fullscreen='on')
+        self.assertIn(('INFO', 'Popup angezeigt: Titel'), self.logs)
+
+    def test_notify_popup_defaults(self):
+        with patch('notifications.popup') as popup:
+            self.run_plan(block('winctrl_notify', TYPE='popup', TITLE='', MESSAGE='Text'))
+        popup.assert_called_once_with('WinCtrl', 'Text', duration=5, size='380,120',
+                                      position='top_right', style='dark',
+                                      bar='on', center='off', fullscreen='off')
+
+    def test_notify_unknown_type(self):
+        with patch('notifications.toast') as toast, patch('notifications.popup') as popup:
+            with self.assertRaisesRegex(ValueError, 'Benachrichtigungs-Typ'):
+                self.run_plan(block('winctrl_notify', TYPE='banner', TITLE='Titel', MESSAGE='Text'))
+        toast.assert_not_called()
+        popup.assert_not_called()
+
     def test_text(self):
         self.run_plan(block('winctrl_type_text', 'Hallo'))
         self.gui.write.assert_called_with('Hallo')

@@ -611,12 +611,25 @@ definitions.push({
 });
 definitions.push({
     type: "winctrl_notify",
-    message0: "Windows-Benachrichtigung Titel %1 Text %2",
-    args0: [{type: "field_input", name: "TITLE", text: "WinCtrl"}, {type: "field_input", name: "MESSAGE", text: "Fertig"}],
+    message0: "Benachrichtigung Typ %1 Titel %2 Text %3 Dauer %4 s Größe %5 Position %6 Stil %7 Balken %8 Text zentrieren %9 Vollbild %10",
+    args0: [
+        {type: "field_dropdown", name: "TYPE", options: [["Windows intern", "windows"], ["Popup-Fenster", "popup"]]},
+        {type: "field_input", name: "TITLE", text: "WinCtrl"},
+        {type: "field_input", name: "MESSAGE", text: "Fertig"},
+        {type: "field_number", name: "DURATION", value: 5, min: 1, max: 600, precision: 1},
+        {type: "field_input", name: "SIZE", text: "380,120"},
+        {type: "field_dropdown", name: "POSITION", options: [["Oben rechts", "top_right"], ["Oben links", "top_left"], ["Unten rechts", "bottom_right"], ["Unten links", "bottom_left"], ["Mitte", "center"]]},
+        {type: "field_dropdown", name: "STYLE", options: [["Dunkel", "dark"], ["Hell", "light"], ["Blau", "blue"]]},
+        {type: "field_dropdown", name: "BAR", options: [["An", "on"], ["Aus", "off"]]},
+        {type: "field_dropdown", name: "CENTER", options: [["Aus", "off"], ["An", "on"]]},
+        {type: "field_dropdown", name: "FULLSCREEN", options: [["Aus", "off"], ["An", "on"]]}
+    ],
     previousStatement: null,
     nextStatement: null,
     colour: 45,
-    tooltip: "Zeigt eine Windows-Benachrichtigung (Toast) an."
+    tooltip: "Windows intern: zeigt eine Windows-Benachrichtigung (Toast). Popup-Fenster: eigenes Fenster, das nach der Dauer oder per × schließt. " +
+        "Der Block wartet, bis das Popup zu ist. Dauer, Größe (Breite,Höhe in Pixeln), Position, Stil, Balken, Text zentrieren und Vollbild gelten nur für das Popup. " +
+        "Text zentrieren gilt nur für den Text, nicht für den Titel. Vollbild deckt den ganzen Hauptbildschirm ab und ignoriert Größe und Position."
 });
 function addBlocks(category, types) {
     const c=toolbox.contents.find(c=>c.name===category);
