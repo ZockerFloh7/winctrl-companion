@@ -25,6 +25,24 @@ def process_running(name):
     return False
 
 
+def monitor_power(on=False):
+    """Turn all monitors off or try to turn them on.
+
+    Turning off always works. Turning on with SC_MONITORPOWER (-1) does not work
+    on every monitor (e.g. DisplayPort). Mouse or keyboard input always wakes it.
+    """
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL("user32")
+    result = ctypes.c_size_t()
+    user32.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+                                           wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t)]
+    user32.SendMessageTimeoutW.restype = ctypes.c_size_t
+    sent = user32.SendMessageTimeoutW(0xFFFF, 0x0112, 0xF170, -1 if on else 2, 0x0002, 2000, ctypes.byref(result))
+    if not sent:
+        raise RuntimeError("Bildschirm einschalten abgelehnt" if on else "Bildschirm ausschalten abgelehnt")
+
+
 def windows(title):
     import pyautogui
     if not str(title).strip():
@@ -367,6 +385,12 @@ def extend_runner(Base):
             elif t == "winctrl_double_click":
                 import pyautogui
                 pyautogui.doubleClick(interval=0.1)
+            elif t == "winctrl_monitor_off":
+                mode = str(self.field(b, "VALUE", "off")).strip().lower()
+                if mode not in ("on", "off"):
+                    raise ValueError("Bildschirm-Auswahl muss Ein oder Aus sein.")
+                monitor_power(mode == "on")
+                self.emit("INFO", "Bildschirm eingeschaltet" if mode == "on" else "Bildschirm ausgeschaltet")
             elif t == "winctrl_volume":
                 audio(value=value)
             elif t == "winctrl_mute":

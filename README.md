@@ -17,6 +17,7 @@ Blockly zusammengestellt.
 - Screenshots ohne externes Programm, Abruf des letzten Bildes per HTTP
 - Bilderkennung: Referenzbild auf dem Bildschirm suchen, anklicken oder darauf warten
 - Texterkennung (OCR) mit Tesseract: Text lesen, auf Text warten, auf Text klicken
+- Bildschirm ein- und ausschalten (alle Monitore zusammen). Das Einschalten per Block klappt nicht bei jedem Monitor; Maus oder Tastatur weckt den Bildschirm zuverlässig.
 - Zwischenablage füllen und Windows-Benachrichtigungen senden
 - Fehlerbehandlung: Fehler abfangen, Abläufe wiederholen, letzte Fehlermeldung lesen
 - Fenster verschieben, Größe ändern und Position sowie Größe lesen
