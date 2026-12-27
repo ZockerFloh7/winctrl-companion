@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Popup-Benachrichtigung – Mockup</title>
+<style>
+  :root {
+    --page-bg: #e2e8f0;
+    --page-card: #ffffff;
+    --page-text: #0f172a;
+    --page-muted: #475569;
+    --page-border: #cbd5e1;
+    --dark-bg: #1e293b;
+    --dark-border: #334155;
+    --dark-title: #f8fafc;
+    --dark-text: #cbd5e1;
+    --dark-accent: #38bdf8;
+    --dark-close: #94a3b8;
+    --dark-hover: #334155;
+    --light-bg: #ffffff;
+    --light-border: #cbd5e1;
+    --light-title: #0f172a;
+    --light-text: #475569;
+    --light-accent: #0284c7;
+    --light-close: #64748b;
+    --light-hover: #e2e8f0;
+    --blue-bg: #075985;
+    --blue-border: #0ea5e9;
+    --blue-title: #ffffff;
+    --blue-text: #e0f2fe;
+    --blue-accent: #38bdf8;
+    --blue-close: #bae6fd;
+    --blue-hover: #0369a1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 24px 56px;
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  .wrap { max-width: 1260px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 8px; }
+  .lead { color: var(--page-muted); margin: 0 0 22px; line-height: 1.5; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--page-card);
+    border: 1px solid var(--page-border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .panel h2 { font-size: 15px; margin: 0 0 14px; }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label, .field .label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--page-muted);
+    margin-bottom: 5px;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  input[type="number"], select {
+    width: 100%;
+    height: 36px;
+    padding: 0 9px;
+    border: 1px solid var(--page-border);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--page-text);
+    font: inherit;
+    font-size: 14px;
+  }
+  input[type="number"]:focus, select:focus {
+    outline: 2px solid #38bdf8;
+    outline-offset: 1px;
+    border-color: #0284c7;
+  }
+  input[type="number"]:disabled, select:disabled {
+    background: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+  .hint { font-size: 12px; color: var(--page-muted); margin-top: 4px; line-height: 1.35; }
+
+  .toggles { display: flex; flex-direction: column; gap: 8px; }
+  .toggles label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--page-text);
+    cursor: pointer;
+  }
+  .toggles input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: #0284c7;
+    cursor: pointer;
+  }
+
+  .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .segmented label {
+    position: relative;
+    display: block;
+    margin: 0;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--page-text);
+    cursor: pointer;
+  }
+  .segmented input { position: absolute; opacity: 0; pointer-events: none; }
+  .segmented span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    border: 1px solid var(--page-border);
+    border-radius: 7px;
+    background: #f8fafc;
+  }
+  .segmented span::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--swatch, #64748b);
+    border: 1px solid rgba(15, 23, 42, .2);
+  }
+  .segmented input:checked + span {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 1px #0284c7 inset;
+    background: #e0f2fe;
+  }
+  .segmented input:focus-visible + span { outline: 2px solid #38bdf8; outline-offset: 1px; }
+  .swatch-dark { --swatch: #1e293b; }
+  .swatch-light { --swatch: #ffffff; }
+  .swatch-blue { --swatch: #075985; }
+
+  .actions { display: flex; gap: 8px; margin-top: 16px; }
+  button.btn {
+    flex: 1;
+    height: 38px;
+    border: 1px solid #0284c7;
+    border-radius: 8px;
+    background: #0284c7;
+    color: #fff;
+    font: 600 14px "Segoe UI", system-ui, sans-serif;
+    cursor: pointer;
+  }
+  button.btn:hover { background: #0369a1; }
+  button.btn.secondary {
+    background: #fff;
+    color: #0f172a;
+    border-color: var(--page-border);
+  }
+  button.btn.secondary:hover { background: #f1f5f9; }
+
+  .status {
+    margin-top: 12px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    border: 1px solid var(--page-border);
+    color: var(--page-muted);
+    font-size: 12.5px;
+    line-height: 1.4;
+    min-height: 38px;
+  }
+  .status strong { color: var(--page-text); }
+
+  .preview-wrap { min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip {
+    background: var(--page-card);
+    border: 1px solid var(--page-border);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12.5px;
+    color: var(--page-muted);
+  }
+  .chip strong { color: var(--page-text); font-weight: 600; }
+
+  .desktop {
+    position: relative;
+    height: 540px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #94a3b8;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, .22);
+    background:
+      radial-gradient(circle at 22% 24%, rgba(125, 211, 252, .55), transparent 34%),
+      radial-gradient(circle at 78% 72%, rgba(167, 139, 250, .45), transparent 38%),
+      linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #0f766e 100%);
+  }
+  .desktop::before {
+    content: "Vorschau: Desktop";
+    position: absolute;
+    left: 18px;
+    bottom: 58px;
+    color: rgba(255, 255, 255, .45);
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .taskbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 42px;
+    background: rgba(15, 23, 42, .82);
+    border-top: 1px solid rgba(255, 255, 255, .12);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+  }
+  .taskbar i {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .22);
+    display: block;
+  }
+  .taskbar i:first-child { background: #38bdf8; }
+
+  /* Popup itself: like the Tk popup (6 px accent bar) */
+  .popup {
+    position: absolute;
+    width: 380px;
+    height: 120px;
+    display: flex;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--title);
+    box-shadow: 0 10px 28px rgba(2, 6, 23, .32);
+    transition: width .15s ease, height .15s ease, left .15s ease, top .15s ease, right .15s ease, bottom .15s ease;
+  }
+  .popup.leaving { display: none; }
+  .popup .bar { width: 6px; flex: 0 0 6px; background: var(--accent); }
+  .popup.no-bar .bar { display: none; }
+  .popup.no-bar .content { padding-left: 18px; }
+  .popup.center-text .message { text-align: center; }
+  .popup.fullscreen {
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    transform: none !important;
+  }
+  .popup .content {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 12px 36px 12px 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .popup .title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--title);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .popup .message {
+    margin: 4px 0 0;
+    font-size: 13.5px;
+    line-height: 1.35;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  .popup .close {
+    position: absolute;
+    top: 4px;
+    right: 10px;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    background: transparent;
+    color: var(--close);
+    font: 400 20px/24px "Segoe UI", sans-serif;
+    text-align: center;
+    padding: 0;
+    cursor: pointer;
+  }
+  .popup .close:hover { background: var(--hover); color: var(--title); }
+  .popup.dark {
+    --bg: var(--dark-bg); --border: var(--dark-border); --title: var(--dark-title);
+    --text: var(--dark-text); --accent: var(--dark-accent); --close: var(--dark-close);
+    --hover: var(--dark-hover);
+  }
+  .popup.light {
+    --bg: var(--light-bg); --border: var(--light-border); --title: var(--light-title);
+    --text: var(--light-text); --accent: var(--light-accent); --close: var(--light-close);
+    --hover: var(--light-hover);
+  }
+  .popup.blue {
+    --bg: var(--blue-bg); --border: var(--blue-border); --title: var(--blue-title);
+    --text: var(--blue-text); --accent: var(--blue-accent); --close: var(--blue-close);
+    --hover: var(--blue-hover);
+  }
+  .popup.pos-top_right { top: 24px; right: 24px; }
+  .popup.pos-top_left { top: 24px; left: 24px; }
+  .popup.pos-bottom_right { right: 24px; bottom: 66px; }
+  .popup.pos-bottom_left { left: 24px; bottom: 66px; }
+  .popup.pos-center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
+  .notes {
+    margin-top: 16px;
+    background: var(--page-card);
+    border: 1px solid var(--page-border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    color: var(--page-muted);
+    line-height: 1.55;
+    font-size: 13.5px;
+  }
+  .notes strong { color: var(--page-text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Popup-Benachrichtigung – Mockup</h1>
+  <p class="lead">Eigenes Fenster für den Block „Benachrichtigung“. Ändere die Einstellungen links und sieh die Vorschau rechts. „Popup zeigen“ startet die Anzeigedauer; danach schließt das Popup.</p>
+
+  <div class="layout">
+    <div class="panel">
+      <h2>Einstellungen</h2>
+
+      <div class="field">
+        <label for="duration">Dauer (Sekunden)</label>
+        <input id="duration" type="number" min="1" max="600" step="0.5" value="5">
+        <div class="hint">1 bis 600 Sekunden. Danach schließt das Popup automatisch.</div>
+      </div>
+
+      <div class="field">
+        <div class="label">Größe in Pixeln</div>
+        <div class="grid-2">
+          <div>
+            <label for="width">Breite</label>
+            <input id="width" type="number" min="160" max="1600" step="10" value="380">
+          </div>
+          <div>
+            <label for="height">Höhe</label>
+            <input id="height" type="number" min="70" max="1000" step="10" value="120">
+          </div>
+        </div>
+        <div class="hint">Breite 160–1600 px, Höhe 70–1000 px.</div>
+      </div>
+
+      <div class="field">
+        <label for="position">Position</label>
+        <select id="position">
+          <option value="top_right" selected>Oben rechts</option>
+          <option value="top_left">Oben links</option>
+          <option value="bottom_right">Unten rechts</option>
+          <option value="bottom_left">Unten links</option>
+          <option value="center">Mitte</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="label">Stil</div>
+        <div class="segmented" role="radiogroup" aria-label="Stil">
+          <label><input type="radio" name="style" value="dark" checked><span class="swatch-dark">Dunkel</span></label>
+          <label><input type="radio" name="style" value="light"><span class="swatch-light">Hell</span></label>
+          <label><input type="radio" name="style" value="blue"><span class="swatch-blue">Blau</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label">Darstellung</div>
+        <div class="toggles">
+          <label><input id="bar" type="checkbox" checked> Blauer Balken am Rand</label>
+          <label><input id="center" type="checkbox"> Text zentrieren (ohne Titel)</label>
+          <label><input id="fullscreen" type="checkbox"> Vollbild</label>
+        </div>
+        <div class="hint">Vollbild deckt den ganzen Bildschirm ab und ignoriert Größe und Position.</div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="showBtn" type="button">Popup zeigen</button>
+        <button class="btn secondary" id="resetBtn" type="button">Zurücksetzen</button>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="preview-wrap">
+      <div class="chips">
+        <span class="chip"><strong>Typ:</strong> Popup-Fenster</span>
+        <span class="chip" id="chipDuration"><strong>Dauer:</strong> 5 s</span>
+        <span class="chip" id="chipSize"><strong>Größe:</strong> 380 × 120 px</span>
+        <span class="chip" id="chipPosition"><strong>Position:</strong> Oben rechts</span>
+        <span class="chip" id="chipStyle"><strong>Stil:</strong> Dunkel</span>
+        <span class="chip" id="chipBar"><strong>Balken:</strong> An</span>
+        <span class="chip" id="chipText"><strong>Text:</strong> links</span>
+        <span class="chip" id="chipFullscreen"><strong>Vollbild:</strong> Aus</span>
+      </div>
+
+      <div class="desktop">
+        <div class="popup dark pos-top_right" id="popup" role="dialog" aria-label="Beispiel-Benachrichtigung">
+          <div class="bar"></div>
+          <div class="content">
+            <button class="close" id="closeBtn" type="button" aria-label="Schließen">×</button>
+            <p class="title">WinCtrl</p>
+            <p class="message" id="popupMessage">Fertig – der Ablauf ist abgeschlossen.</p>
+          </div>
+        </div>
+        <div class="taskbar"><i></i><i></i><i></i><i></i></div>
+      </div>
+
+      <div class="notes">
+        <strong>So verhält sich das echte Popup:</strong> Es bleibt im Vordergrund und schließt nach der Dauer,
+        per Klick auf × oder mit der Esc-Taste. Der Block wartet, bis das Popup zu ist.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const popup = $("popup");
+  const durationInput = $("duration");
+  const widthInput = $("width");
+  const heightInput = $("height");
+  const positionSelect = $("position");
+  const styleInputs = document.querySelectorAll('input[name="style"]');
+  const barInput = $("bar");
+  const centerInput = $("center");
+  const fullscreenInput = $("fullscreen");
+  const status = $("status");
+  const showBtn = $("showBtn");
+  const resetBtn = $("resetBtn");
+
+  const positionNames = {
+    top_right: "Oben rechts",
+    top_left: "Oben links",
+    bottom_right: "Unten rechts",
+    bottom_left: "Unten links",
+    center: "Mitte"
+  };
+  const styleNames = { dark: "Dunkel", light: "Hell", blue: "Blau" };
+
+  let hideTimer = null;
+  let tickTimer = null;
+  let endTime = 0;
+  let visible = true;
+
+  function numberValue(input, min, max, fallback) {
+    let value = Number(input.value);
+    if (!Number.isFinite(value) || input.value === "") value = fallback;
+    value = Math.round(value);
+    value = Math.min(max, Math.max(min, value));
+    return value;
+  }
+
+  function currentSettings() {
+    const style = document.querySelector('input[name="style"]:checked').value;
+    return {
+      duration: Math.min(600, Math.max(1, Number(durationInput.value) || 5)),
+      width: numberValue(widthInput, 160, 1600, 380),
+      height: numberValue(heightInput, 70, 1000, 120),
+      position: positionSelect.value,
+      style,
+      bar: barInput.checked,
+      center: centerInput.checked,
+      fullscreen: fullscreenInput.checked
+    };
+  }
+
+  function stopTimers() {
+    if (hideTimer) clearTimeout(hideTimer);
+    if (tickTimer) clearInterval(tickTimer);
+    hideTimer = null;
+    tickTimer = null;
+  }
+
+  function updateStatus(remaining) {
+    if (!visible) {
+      status.innerHTML = "Popup ist geschlossen. <strong>Popup zeigen</strong> öffnet es wieder.";
+      return;
+    }
+    if (remaining === undefined) {
+      const s = currentSettings();
+      status.innerHTML = "Popup ist sichtbar. <strong>Popup zeigen</strong> startet die Dauer von " + s.duration + " s.";
+      return;
+    }
+    const left = Math.max(0, remaining);
+    status.innerHTML = "Popup ist sichtbar – schließt in <strong>" + left.toFixed(1).replace(".", ",") + " s</strong>. × oder Esc schließt sofort.";
+  }
+
+  function renderSettings() {
+    const s = currentSettings();
+    popup.style.width = s.width + "px";
+    popup.style.height = s.height + "px";
+    popup.className = "popup " + s.style + " pos-" + s.position +
+      (s.bar ? "" : " no-bar") +
+      (s.center ? " center-text" : "") +
+      (s.fullscreen ? " fullscreen" : "") +
+      (visible ? "" : " leaving");
+    popup.style.display = "";
+    [widthInput, heightInput, positionSelect].forEach(el => { el.disabled = s.fullscreen; });
+    $("chipDuration").innerHTML = "<strong>Dauer:</strong> " + s.duration + " s";
+    $("chipSize").innerHTML = "<strong>Größe:</strong> " + (s.fullscreen ? "Vollbild" : s.width + " × " + s.height + " px");
+    $("chipPosition").innerHTML = "<strong>Position:</strong> " + (s.fullscreen ? "Vollbild" : positionNames[s.position]);
+    $("chipStyle").innerHTML = "<strong>Stil:</strong> " + styleNames[s.style];
+    $("chipBar").innerHTML = "<strong>Balken:</strong> " + (s.bar ? "An" : "Aus");
+    $("chipText").innerHTML = "<strong>Text:</strong> " + (s.center ? "zentriert" : "links");
+    $("chipFullscreen").innerHTML = "<strong>Vollbild:</strong> " + (s.fullscreen ? "An" : "Aus");
+    if (visible) updateStatus();
+  }
+
+  function hidePopup(withStatus = true) {
+    stopTimers();
+    visible = false;
+    popup.classList.add("leaving");
+    if (withStatus) updateStatus();
+  }
+
+  function startCountdown(seconds) {
+    stopTimers();
+    endTime = Date.now() + seconds * 1000;
+    updateStatus(seconds);
+    tickTimer = setInterval(() => {
+      const remaining = (endTime - Date.now()) / 1000;
+      if (remaining <= 0) {
+        hidePopup();
+      } else {
+        updateStatus(remaining);
+      }
+    }, 100);
+    hideTimer = setTimeout(() => hidePopup(), seconds * 1000);
+  }
+
+  function showPopup() {
+    const s = currentSettings();
+    stopTimers();
+    visible = true;
+    popup.classList.remove("leaving");
+    renderSettings();
+    startCountdown(s.duration);
+    // Restart CSS transition for position changes.
+    void popup.offsetWidth;
+  }
+
+  durationInput.addEventListener("input", renderSettings);
+  durationInput.addEventListener("change", () => {
+    durationInput.value = currentSettings().duration;
+    renderSettings();
+    if (visible && tickTimer) startCountdown(currentSettings().duration);
+  });
+  widthInput.addEventListener("input", renderSettings);
+  widthInput.addEventListener("change", () => {
+    widthInput.value = currentSettings().width;
+    renderSettings();
+  });
+  heightInput.addEventListener("input", renderSettings);
+  heightInput.addEventListener("change", () => {
+    heightInput.value = currentSettings().height;
+    renderSettings();
+  });
+  positionSelect.addEventListener("change", renderSettings);
+  styleInputs.forEach(input => input.addEventListener("change", renderSettings));
+  [barInput, centerInput, fullscreenInput].forEach(input => input.addEventListener("change", renderSettings));
+
+  showBtn.addEventListener("click", showPopup);
+  $("closeBtn").addEventListener("click", () => hidePopup());
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && visible) hidePopup();
+  });
+  resetBtn.addEventListener("click", () => {
+    durationInput.value = 5;
+    widthInput.value = 380;
+    heightInput.value = 120;
+    positionSelect.value = "top_right";
+    styleInputs.forEach(input => { input.checked = input.value === "dark"; });
+    barInput.checked = true;
+    centerInput.checked = false;
+    fullscreenInput.checked = false;
+    visible = true;
+    stopTimers();
+    renderSettings();
+  });
+
+  // Initialize
+  const s = currentSettings();
+  popup.style.width = s.width + "px";
+  popup.style.height = s.height + "px";
+  renderSettings();
+})();
+</script>
+</body>
+</html>
