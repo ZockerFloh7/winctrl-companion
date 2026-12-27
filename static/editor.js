@@ -505,7 +505,17 @@ action("volume", "Lautstärke setzen in %", "50", 120);
 action("mute", "Lautstärke stumm", "on", 120, [["Ein", "on"], ["Aus", "off"]]);
 action("media_next", "Medien: nächster Titel", null, 120);
 action("media_previous", "Medien: vorheriger Titel", null, 120);
-definitions.push({type:"winctrl_monitor_off",message0:"Bildschirm ausschalten",previousStatement:null,nextStatement:null,colour:210,tooltip:"Schaltet den Monitor in den Ruhezustand. Die nächste Maus- oder Tastatureingabe weckt ihn wieder."});
+definitions.push({
+    type: "winctrl_monitor_off",
+    message0: "Bildschirm %1",
+    args0: [{type: "field_dropdown", name: "VALUE", options: [["ausschalten", "off"], ["einschalten", "on"]]}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 210,
+    tooltip: "Schaltet alle Monitore zusammen in den Ruhezustand oder versucht, sie einzuschalten. " +
+        "Hinweis: Das Einschalten klappt nicht bei jedem Monitor (z. B. an DisplayPort). " +
+        "Maus oder Tastatur wecken den Bildschirm zuverlässig."
+});
 definitions.push({type:"winctrl_process_running",message0:"Prozess läuft %1",args0:[{type:"field_input",name:"VALUE",text:"notepad.exe"}],output:"Boolean",colour:210});
 definitions.push({type:"winctrl_if_process",message0:"Wenn Prozess läuft %1",args0:[{type:"field_input",name:"VALUE",text:"notepad.exe"}],message1:"dann %1",args1:[{type:"input_statement",name:"DO"}],message2:"sonst %1",args2:[{type:"input_statement",name:"ELSE"}],previousStatement:null,nextStatement:null,colour:210});
 definitions.push({type:"winctrl_wait_window",message0:"Warten bis Fenster existiert %1 maximal %2 Sekunden",args0:[{type:"field_input",name:"VALUE",text:"Editor"},{type:"field_number",name:"SECONDS",value:10,min:0,max:7200}],previousStatement:null,nextStatement:null,colour:290});
