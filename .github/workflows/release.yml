@@ -65,7 +65,12 @@ jobs:
           body: |
             WinCtrl Companion ${{ env.VERSION }} für Windows x64.
 
-            Neu in 0.1.3:
+            Neu in 0.1.4:
+            - Bildschirm ein- und ausschalten als Blockly-Block „Bildschirm“ (alle Monitore zusammen). Das Einschalten per Block klappt nicht bei jedem Monitor.
+            - Benachrichtigungen: Windows intern (Toast) oder Popup-Fenster mit Dauer, Größe, Position, Stil, Balken an/aus, Text zentrieren und Vollbild
+            - Interaktives Popup-Mockup im Quellordner (mockups/popup-notification.html)
+
+            Enthalten aus 0.1.3:
             - Setup legt die Windows-Firewall-Regel fuer alle Netzwerkprofile an, auch fuer oeffentliche Netzwerke
 
             Enthalten aus 0.1.2:
