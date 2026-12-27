@@ -134,7 +134,7 @@ const toolbox = {
         cat("Bilderkennung", ["winctrl_image_exists", "winctrl_image_position", "winctrl_wait_image", "winctrl_click_image"]),
         cat("OCR", ["winctrl_read_text", "winctrl_wait_text", "winctrl_click_text"]),
         cat("Medien", ["winctrl_media"]),
-        cat("System", ["winctrl_wait", "winctrl_lock_pc", "winctrl_shutdown_pc", "winctrl_notify"])
+        cat("System", ["winctrl_wait", "winctrl_lock_pc", "winctrl_monitor_off", "winctrl_shutdown_pc", "winctrl_notify"])
     ]
 };
 
@@ -505,6 +505,7 @@ action("volume", "Lautstärke setzen in %", "50", 120);
 action("mute", "Lautstärke stumm", "on", 120, [["Ein", "on"], ["Aus", "off"]]);
 action("media_next", "Medien: nächster Titel", null, 120);
 action("media_previous", "Medien: vorheriger Titel", null, 120);
+definitions.push({type:"winctrl_monitor_off",message0:"Bildschirm ausschalten",previousStatement:null,nextStatement:null,colour:210,tooltip:"Schaltet den Monitor in den Ruhezustand. Die nächste Maus- oder Tastatureingabe weckt ihn wieder."});
 definitions.push({type:"winctrl_process_running",message0:"Prozess läuft %1",args0:[{type:"field_input",name:"VALUE",text:"notepad.exe"}],output:"Boolean",colour:210});
 definitions.push({type:"winctrl_if_process",message0:"Wenn Prozess läuft %1",args0:[{type:"field_input",name:"VALUE",text:"notepad.exe"}],message1:"dann %1",args1:[{type:"input_statement",name:"DO"}],message2:"sonst %1",args2:[{type:"input_statement",name:"ELSE"}],previousStatement:null,nextStatement:null,colour:210});
 definitions.push({type:"winctrl_wait_window",message0:"Warten bis Fenster existiert %1 maximal %2 Sekunden",args0:[{type:"field_input",name:"VALUE",text:"Editor"},{type:"field_number",name:"SECONDS",value:10,min:0,max:7200}],previousStatement:null,nextStatement:null,colour:290});

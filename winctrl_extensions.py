@@ -25,6 +25,20 @@ def process_running(name):
     return False
 
 
+def monitor_off():
+    """Turn off all monitors; the next mouse or keyboard input wakes them again."""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL("user32")
+    result = ctypes.c_size_t()
+    user32.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+                                           wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t)]
+    user32.SendMessageTimeoutW.restype = ctypes.c_size_t
+    sent = user32.SendMessageTimeoutW(0xFFFF, 0x0112, 0xF170, 2, 0x0002, 2000, ctypes.byref(result))
+    if not sent:
+        raise RuntimeError("Bildschirm ausschalten abgelehnt")
+
+
 def windows(title):
     import pyautogui
     if not str(title).strip():
@@ -367,6 +381,9 @@ def extend_runner(Base):
             elif t == "winctrl_double_click":
                 import pyautogui
                 pyautogui.doubleClick(interval=0.1)
+            elif t == "winctrl_monitor_off":
+                monitor_off()
+                self.emit("INFO", "Bildschirm ausgeschaltet")
             elif t == "winctrl_volume":
                 audio(value=value)
             elif t == "winctrl_mute":

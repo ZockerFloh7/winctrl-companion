@@ -477,6 +477,22 @@ class ExecutorTests(unittest.TestCase):
             self.run_plan(block('winctrl_lock_pc'))
             win.user32.LockWorkStation.assert_called_once()
 
+    def test_monitor_off_mock(self):
+        send = Mock(return_value=1)
+        user32 = types.SimpleNamespace(SendMessageTimeoutW=send)
+        with patch.object(ctypes, 'WinDLL', Mock(return_value=user32), create=True):
+            self.run_plan(block('winctrl_monitor_off'))
+        send.assert_called_once()
+        self.assertEqual(send.call_args.args[:6], (0xFFFF, 0x0112, 0xF170, 2, 0x0002, 2000))
+        self.assertIn(('INFO', 'Bildschirm ausgeschaltet'), self.logs)
+
+    def test_monitor_off_failure(self):
+        send = Mock(return_value=0)
+        user32 = types.SimpleNamespace(SendMessageTimeoutW=send)
+        with patch.object(ctypes, 'WinDLL', Mock(return_value=user32), create=True):
+            with self.assertRaisesRegex(RuntimeError, 'Bildschirm ausschalten'):
+                self.run_plan(block('winctrl_monitor_off'))
+
     def test_variables_and_arithmetic(self):
         assign = inp(block('variables_set', VAR='x'), 'VALUE', block('math_number', NUM=2))
         add = inp(block('math_change', VAR='x'), 'DELTA', block('math_number', NUM=3))
