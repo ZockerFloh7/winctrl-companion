@@ -217,6 +217,7 @@ def extend_runner(Base):
             return confidence
 
         def value(self, b):
+            b = self.normalize(b)
             if b and b.get("type") == "winctrl_process_running":
                 self.check()
                 return process_running(self.field(b, "VALUE"))
@@ -267,6 +268,7 @@ def extend_runner(Base):
                 b = b.get("next", {}).get("block")
 
         def statement(self, b):
+            b = self.normalize(b)
             t = b["type"]
             if t == "winctrl_try_catch":
                 try:
@@ -342,6 +344,7 @@ def extend_runner(Base):
 
         def perform(self, b):
             self.check()
+            b = self.normalize(b)
             t = b["type"]
             value = self.field(b, "VALUE")
             if t == "winctrl_wait_window":

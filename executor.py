@@ -9,6 +9,46 @@ import webbrowser
 import store_apps
 from process_utils import hidden_process_options
 
+# Value variants: block type -> (base block, fields that come from an input_value).
+# The runner copies the evaluated input into the field and runs the base block.
+VALUE_VARIANTS = {
+    "winctrl_focus_window_value": ("winctrl_focus_window", ("VALUE",)),
+    "winctrl_close_window_value": ("winctrl_close_window", ("VALUE",)),
+    "winctrl_minimize_window_value": ("winctrl_minimize_window", ("VALUE",)),
+    "winctrl_maximize_window_value": ("winctrl_maximize_window", ("VALUE",)),
+    "winctrl_wait_window_value": ("winctrl_wait_window", ("VALUE",)),
+    "winctrl_window_exists_value": ("winctrl_window_exists", ("VALUE",)),
+    "winctrl_move_window_value": ("winctrl_move_window", ("VALUE", "POS")),
+    "winctrl_resize_window_value": ("winctrl_resize_window", ("VALUE", "SIZE")),
+    "winctrl_window_bounds_value": ("winctrl_window_bounds", ("VALUE",)),
+    "winctrl_process_running_value": ("winctrl_process_running", ("VALUE",)),
+    "winctrl_if_process_value": ("winctrl_if_process", ("VALUE",)),
+    "winctrl_read_text_value": ("winctrl_read_text", ("AREA",)),
+    "winctrl_wait_text_value": ("winctrl_wait_text", ("VALUE",)),
+    "winctrl_click_text_value": ("winctrl_click_text", ("VALUE",)),
+    "winctrl_type_text_value": ("winctrl_type_text", ("VALUE",)),
+    "winctrl_set_clipboard_value": ("winctrl_set_clipboard", ("VALUE",)),
+    "winctrl_press_key_value": ("winctrl_press_key", ("VALUE",)),
+    "winctrl_hotkey_value": ("winctrl_hotkey", ("VALUE",)),
+    "winctrl_notify_value": ("winctrl_notify", ("TITLE", "MESSAGE")),
+    "winctrl_start_app_value": ("winctrl_start_app", ("VALUE",)),
+    "winctrl_start_app_hidden_value": ("winctrl_start_app_hidden", ("VALUE",)),
+    "winctrl_start_store_app_value": ("winctrl_start_store_app", ("VALUE",)),
+    "winctrl_open_url_value": ("winctrl_open_url", ("VALUE",)),
+    "winctrl_mouse_move_value": ("winctrl_mouse_move", ("VALUE",)),
+    "winctrl_mouse_drag_value": ("winctrl_mouse_drag", ("VALUE",)),
+    "winctrl_mouse_click_at_value": ("winctrl_mouse_click_at", ("VALUE",)),
+    "winctrl_file_exists_value": ("winctrl_file_exists", ("VALUE",)),
+    "winctrl_screenshot_value": ("winctrl_screenshot", ("VALUE", "AREA")),
+    "winctrl_image_exists_value": ("winctrl_image_exists", ("IMAGE",)),
+    "winctrl_image_position_value": ("winctrl_image_position", ("IMAGE",)),
+    "winctrl_wait_image_value": ("winctrl_wait_image", ("IMAGE",)),
+    "winctrl_click_image_value": ("winctrl_click_image", ("IMAGE",)),
+    "winctrl_scroll_value": ("winctrl_scroll", ("VALUE",)),
+    "winctrl_wait_value": ("winctrl_wait", ("VALUE",)),
+    "winctrl_volume_value": ("winctrl_volume", ("VALUE",)),
+}
+
 MEDIA = dict(
     play_pause="playpause",
     next="nexttrack",
@@ -82,6 +122,28 @@ class Runner:
         x = b.get("inputs", {}).get(key, {})
         return x.get("block") or x.get("shadow")
 
+    def normalize(self, b):
+        """Turn a value variant into a copy of its base block with the inputs as fields."""
+        if not b:
+            return b
+        spec = VALUE_VARIANTS.get(b.get("type"))
+        if not spec:
+            return b
+        base, keys = spec
+        fields = dict(b.get("fields", {}))
+        for key in keys:
+            child = self.child(b, key)
+            v = self.value(child) if child is not None else None
+            if isinstance(v, bool):
+                v = "true" if v else "false"
+            elif isinstance(v, float) and v.is_integer():
+                v = int(v)
+            fields[key] = "" if v is None else str(v)
+        out = dict(b)
+        out["type"] = base
+        out["fields"] = fields
+        return out
+
     def variable(self, b):
         x = self.field(b, "VAR")
         return x.get("id", x.get("name", "")) if isinstance(x, dict) else x
@@ -90,6 +152,7 @@ class Runner:
         self.check()
         if not b:
             return None
+        b = self.normalize(b)
         t = b["type"]
         f = lambda k, d="": self.field(b, k, d)
         v = lambda k: self.value(self.child(b, k))
@@ -151,6 +214,7 @@ class Runner:
             b = b.get("next", {}).get("block")
 
     def statement(self, b):
+        b = self.normalize(b)
         t = b["type"]
         if t == "winctrl_when":
             return
@@ -250,9 +314,13 @@ class Runner:
                 p.hotkey(*keys)
             elif t == "winctrl_type_text":
                 p.write(str(value))
-            elif t == "winctrl_paste_text":
+            elif t in ("winctrl_paste_text", "winctrl_paste_text_value"):
                 import pyperclip
 
+                if t == "winctrl_paste_text_value":
+                    child = self.child(b, "TEXT")
+                    text = self.value(child) if child else ""
+                    value = "" if text is None else str(text)
                 pyperclip.copy(str(value))
                 self.wait(0.1)
                 p.hotkey("ctrl", "v")
