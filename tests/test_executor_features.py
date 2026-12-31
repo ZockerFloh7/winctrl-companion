@@ -190,6 +190,21 @@ class ExecutorTests(unittest.TestCase):
         self.clip.copy.assert_called_with('Grüße')
         self.gui.hotkey.assert_called_with('ctrl', 'v')
 
+    def test_paste_value(self):
+        self.run_plan(inp(block('winctrl_paste_text_value'), 'TEXT', block('text', TEXT='Grüße')))
+        self.clip.copy.assert_called_with('Grüße')
+        self.gui.hotkey.assert_called_with('ctrl', 'v')
+
+    def test_paste_value_from_clipboard_block(self):
+        self.run_plan(inp(block('winctrl_paste_text_value'), 'TEXT', block('winctrl_clipboard')))
+        self.clip.copy.assert_called_with('Grüße äöü')
+        self.gui.hotkey.assert_called_with('ctrl', 'v')
+
+    def test_paste_value_empty(self):
+        self.run_plan(block('winctrl_paste_text_value'))
+        self.clip.copy.assert_called_with('')
+        self.gui.hotkey.assert_called_with('ctrl', 'v')
+
     def test_mouse_move(self):
         self.run_plan(block('winctrl_mouse_move', '50,60'))
         self.gui.moveTo.assert_called_with(50, 60)
@@ -778,6 +793,169 @@ class ExecutorTests(unittest.TestCase):
         loop = inp(block('winctrl_loop'), 'DO', block('controls_flow_statements', FLOW='JUMP'))
         with self.assertRaisesRegex(ValueError, 'Ungültige Schleifensteuerung'):
             self.run_plan(loop)
+
+    def test_value_variants_table(self):
+        self.assertEqual(set(executor.VALUE_VARIANTS), {
+            'winctrl_focus_window_value', 'winctrl_close_window_value', 'winctrl_minimize_window_value',
+            'winctrl_maximize_window_value', 'winctrl_wait_window_value', 'winctrl_window_exists_value',
+            'winctrl_move_window_value', 'winctrl_resize_window_value', 'winctrl_window_bounds_value',
+            'winctrl_process_running_value', 'winctrl_if_process_value', 'winctrl_read_text_value',
+            'winctrl_wait_text_value', 'winctrl_click_text_value', 'winctrl_type_text_value',
+            'winctrl_set_clipboard_value', 'winctrl_press_key_value', 'winctrl_hotkey_value',
+            'winctrl_notify_value', 'winctrl_start_app_value', 'winctrl_start_app_hidden_value',
+            'winctrl_start_store_app_value', 'winctrl_open_url_value', 'winctrl_mouse_move_value',
+            'winctrl_mouse_drag_value', 'winctrl_mouse_click_at_value', 'winctrl_file_exists_value',
+            'winctrl_screenshot_value', 'winctrl_image_exists_value', 'winctrl_image_position_value',
+            'winctrl_wait_image_value', 'winctrl_click_image_value', 'winctrl_scroll_value',
+            'winctrl_wait_value', 'winctrl_volume_value',
+        })
+        for variant, (base, keys) in executor.VALUE_VARIANTS.items():
+            with self.subTest(variant=variant):
+                self.assertTrue(variant.endswith('_value'))
+                self.assertEqual(variant[:-len('_value')], base)
+                self.assertTrue(keys)
+
+    def test_window_value_variants(self):
+        for block_type, method in [('winctrl_close_window_value', 'close'), ('winctrl_minimize_window_value', 'minimize'),
+                                   ('winctrl_maximize_window_value', 'maximize'), ('winctrl_focus_window_value', 'activate')]:
+            with self.subTest(block_type=block_type):
+                getattr(self.window, method).reset_mock()
+                b = inp(block(block_type), 'VALUE', block('text', TEXT='Editor'))
+                self.run_plan(b)
+                getattr(self.window, method).assert_called_once()
+
+    def test_wait_window_value(self):
+        b = inp(block('winctrl_wait_window_value', SECONDS=10), 'VALUE', block('text', TEXT='Editor'))
+        self.run_plan(b)
+        self.gui.getWindowsWithTitle.assert_called_with('Editor')
+
+    def test_window_exists_and_bounds_value(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        exists = inp(block('winctrl_window_exists_value'), 'VALUE', block('text', TEXT='Editor'))
+        self.assertTrue(r.value(exists))
+        self.window.left, self.window.top, self.window.width, self.window.height = 10, 20, 800, 600
+        bounds = inp(block('winctrl_window_bounds_value'), 'VALUE', block('text', TEXT='Editor'))
+        self.assertEqual(r.value(bounds), '10,20,800,600')
+
+    def test_move_and_resize_window_value(self):
+        move = inp(inp(block('winctrl_move_window_value'), 'VALUE', block('text', TEXT='Editor')),
+                   'POS', block('text', TEXT='100,200'))
+        self.run_plan(move)
+        self.window.moveTo.assert_called_once_with(100, 200)
+        resize = inp(inp(block('winctrl_resize_window_value'), 'VALUE', block('text', TEXT='Editor')),
+                     'SIZE', block('text', TEXT='800,600'))
+        self.run_plan(resize)
+        self.window.resizeTo.assert_called_once_with(800, 600)
+
+    def test_process_value_variants(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        running = inp(block('winctrl_process_running_value'), 'VALUE', block('text', TEXT='notepad.exe'))
+        self.assertTrue(r.value(running))
+        b = inp(block('winctrl_if_process_value'), 'VALUE', block('text', TEXT='notepad.exe'))
+        inp(b, 'DO', block('winctrl_return', 'yes'))
+        inp(b, 'ELSE', block('winctrl_return', 'no'))
+        self.assertEqual(self.run_plan(b), 'yes')
+
+    def test_ocr_value_variants(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        read_block = inp(block('winctrl_read_text_value', SCREEN='primary', LANG='deu'), 'AREA',
+                         block('text', TEXT='10,20,300,400'))
+        with patch('winctrl_extensions.ocr.read_screen_text', return_value='Erkannter Text') as read:
+            self.assertEqual(r.value(read_block), 'Erkannter Text')
+        read.assert_called_once_with('10,20,300,400', 'primary', 'deu')
+        wait_block = inp(block('winctrl_wait_text_value', SECONDS=5), 'VALUE', block('text', TEXT='OK'))
+        with patch('winctrl_extensions.ocr.locate_text', return_value=(3, 4)) as locate:
+            self.run_plan(wait_block)
+        locate.assert_called_once_with('OK', '', 'all', 'deu+eng')
+        click_block = inp(block('winctrl_click_text_value'), 'VALUE', block('text', TEXT='OK'))
+        with patch('winctrl_extensions.ocr.locate_text', return_value=(50, 60)) as locate:
+            self.run_plan(click_block)
+        locate.assert_called_once_with('OK', '', 'all', 'deu+eng')
+        self.gui.moveTo.assert_called_once_with(50, 60)
+        self.gui.click.assert_called_once_with(button='left')
+
+    def test_input_value_variants(self):
+        self.run_plan(inp(block('winctrl_type_text_value'), 'VALUE', block('text', TEXT='Hallo')))
+        self.gui.write.assert_called_with('Hallo')
+        self.run_plan(inp(block('winctrl_set_clipboard_value'), 'VALUE', block('text', TEXT='Hallo Welt')))
+        self.clip.copy.assert_called_with('Hallo Welt')
+        self.run_plan(inp(block('winctrl_press_key_value'), 'VALUE', block('text', TEXT='enter')))
+        self.gui.press.assert_called_with('enter')
+        self.run_plan(inp(block('winctrl_hotkey_value'), 'VALUE', block('text', TEXT='ctrl+s')))
+        self.gui.hotkey.assert_called_with('ctrl', 's')
+
+    def test_notify_value(self):
+        b = inp(inp(block('winctrl_notify_value'), 'TITLE', block('text', TEXT='Titel')),
+                'MESSAGE', block('text', TEXT='Nachricht'))
+        with patch('notifications.toast') as toast:
+            self.run_plan(b)
+        toast.assert_called_once_with('Titel', 'Nachricht')
+
+    def test_start_value_variants(self):
+        with patch('executor.subprocess.Popen') as popen:
+            popen.return_value.pid = 123
+            self.run_plan(inp(block('winctrl_start_app_value'), 'VALUE', block('text', TEXT='notepad.exe')))
+            self.run_plan(inp(block('winctrl_start_app_hidden_value'), 'VALUE',
+                              block('text', TEXT='powershell -NoProfile -File shot.ps1')))
+        self.assertEqual(popen.call_count, 2)
+        with patch('executor.store_apps.launch') as launch:
+            self.run_plan(inp(block('winctrl_start_store_app_value'), 'VALUE',
+                              block('text', TEXT='4DF9E0F8.Netflix_mcm4njqhnhss8!Netflix.App')))
+        launch.assert_called_once_with('4DF9E0F8.Netflix_mcm4njqhnhss8!Netflix.App')
+        with patch('executor.webbrowser.open', return_value=True) as opener:
+            self.run_plan(inp(block('winctrl_open_url_value'), 'VALUE', block('text', TEXT='https://example.com')))
+        opener.assert_called_once_with('https://example.com')
+
+    def test_mouse_value_variants(self):
+        self.run_plan(inp(block('winctrl_mouse_move_value'), 'VALUE', block('text', TEXT='50,60')))
+        self.gui.moveTo.assert_called_with(50, 60)
+        self.run_plan(inp(block('winctrl_mouse_drag_value'), 'VALUE', block('text', TEXT='50,60')))
+        self.gui.dragTo.assert_called_with(50, 60, duration=0.5)
+        b = inp(block('winctrl_mouse_click_at_value', BUTTON='left'), 'VALUE', block('text', TEXT='50,60'))
+        self.run_plan(b)
+        self.gui.click.assert_called_with(button='left')
+
+    def test_file_scroll_wait_volume_value_variants(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        with patch('executor.os.path.exists', return_value=True):
+            self.assertTrue(r.value(inp(block('winctrl_file_exists_value'), 'VALUE', block('text', TEXT='test'))))
+        self.run_plan(inp(block('winctrl_scroll_value'), 'VALUE', block('math_number', NUM=2)))
+        self.gui.scroll.assert_called_with(2)
+        self.run_plan(inp(block('winctrl_wait_value'), 'VALUE', block('math_number', NUM=0)))
+        self.run_plan(inp(block('winctrl_volume_value'), 'VALUE', block('text', TEXT='35')))
+        self.volume.SetMasterVolumeLevelScalar.assert_called_with(0.35, None)
+
+    def test_screenshot_value(self):
+        b = inp(inp(block('winctrl_screenshot_value'), 'VALUE', block('text', TEXT=r'C:\Bilder\shot.png')),
+                'AREA', block('text', TEXT='10,20,300,400'))
+        with patch('winctrl_extensions.screenshot', return_value=(r'C:\Bilder\shot.png', (1920, 1080))) as shot, \
+                patch('winctrl_extensions.remember_screenshot'):
+            self.run_plan(b)
+        shot.assert_called_once_with(r'C:\Bilder\shot.png', 'all', '10,20,300,400')
+
+    def test_image_value_variants(self):
+        r = executor.Runner(plan(block('winctrl_when')), {}, lambda *args: None)
+        exists = inp(block('winctrl_image_exists_value'), 'IMAGE', block('text', TEXT='vorlage.png'))
+        position = inp(block('winctrl_image_position_value'), 'IMAGE', block('text', TEXT='vorlage.png'))
+        with patch('winctrl_extensions.vision.locate', return_value=(10, 20)) as locate:
+            self.assertTrue(r.value(exists))
+            self.assertEqual(r.value(position), '10,20')
+        locate.assert_called_with('vorlage.png', 'all', 0.9)
+        wait_block = inp(block('winctrl_wait_image_value', SECONDS=5), 'IMAGE', block('text', TEXT='vorlage.png'))
+        with patch('winctrl_extensions.vision.locate', return_value=(1, 2)):
+            self.run_plan(wait_block)
+        self.assertIn(('INFO', 'Bild gefunden: vorlage.png'), self.logs)
+        click_block = inp(block('winctrl_click_image_value', BUTTON='left'), 'IMAGE', block('text', TEXT='vorlage.png'))
+        with patch('winctrl_extensions.vision.locate', return_value=(50, 60)):
+            self.run_plan(click_block)
+        self.gui.moveTo.assert_called_with(50, 60)
+        self.gui.click.assert_called_with(button='left')
+
+    def test_value_variant_with_param(self):
+        b = inp(block('winctrl_focus_window_value'), 'VALUE',
+                block('winctrl_param', NAME='title', DEFAULT='Editor'))
+        self.run_plan(b)
+        self.window.activate.assert_called_once()
 
 
 

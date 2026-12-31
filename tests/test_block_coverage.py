@@ -17,6 +17,7 @@ def editor_block_types():
     source = EDITOR_JS.read_text(encoding="utf-8")
     types = set(re.findall(r'type:\s*"(winctrl_[a-z_]+)"', source))
     types |= {"winctrl_" + name for name in re.findall(r'^action\("([a-z_]+)"', source, re.M)}
+    types |= {"winctrl_" + name + "_value" for name in re.findall(r'^valueAction\("([a-z_]+)"', source, re.M)}
     types.discard("winctrl_")
     types |= set(re.findall(r'"((?:controls|logic|math|variables)_[a-z_]+|text)"', source))
     return types | VARIABLE_BLOCKS

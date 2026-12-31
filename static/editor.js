@@ -29,6 +29,15 @@ action("press_key", "Taste drücken", "enter", 20);
 action("hotkey", "Tastenkombination", "ctrl+s", 20);
 action("type_text", "Text tippen (ASCII)", "Hallo", 20);
 action("paste_text", "Text einfügen (Unicode)", "Hallo Welt", 20);
+definitions.push({
+    type: "winctrl_paste_text_value",
+    message0: "Text einfügen (Wert) %1",
+    args0: [{type: "input_value", name: "TEXT"}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 20,
+    tooltip: "Fügt den Text aus einem verbundenen Wertblock ein (Unicode), z. B. Parameter, Variable, Text oder Zwischenablage."
+});
 action("set_clipboard", "Text in Zwischenablage kopieren", "Hallo Welt", 20);
 action("mouse_move", "Maus bewegen zu X,Y", "500,400", 260);
 action("mouse_drag", "Mit linker Taste ziehen zu X,Y", "700,400", 260);
@@ -127,7 +136,7 @@ const toolbox = {
         cat("Werte", ["math_number", "math_arithmetic", "text"]),
         cat("Parameter", ["winctrl_param"]),
         cat("Programme", ["winctrl_start_app", "winctrl_start_app_hidden", "winctrl_open_url", "winctrl_focus_window"]),
-        cat("Eingabe", ["winctrl_press_key", "winctrl_hotkey", "winctrl_type_text", "winctrl_paste_text", "winctrl_set_clipboard"]),
+        cat("Eingabe", ["winctrl_press_key", "winctrl_hotkey", "winctrl_type_text", "winctrl_paste_text", "winctrl_paste_text_value", "winctrl_set_clipboard"]),
         cat("Maus", ["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click", "winctrl_scroll"]),
         cat("Abfragen", ["winctrl_window_exists", "winctrl_file_exists", "winctrl_clipboard"]),
         cat("Bildschirm", ["winctrl_screenshot", "winctrl_screenshot_path"]),
@@ -694,6 +703,174 @@ addBlocks("Programme",["winctrl_close_window","winctrl_minimize_window","winctrl
 addBlocks("Abfragen",["winctrl_process_running"]);
 addBlocks("Medien",["winctrl_volume","winctrl_mute","winctrl_media_next","winctrl_media_previous"]);
 addBlocks("Schleifen",["winctrl_loop","controls_flow_statements","winctrl_try_catch","winctrl_retry","winctrl_error_message"]);
+
+// Value variants: every text or number field that often comes from a variable,
+// parameter or query also exists as a block with an input_value.
+function valueAction(type, label, color, names) {
+    definitions.push({
+        type: "winctrl_" + type + "_value",
+        message0: label + names.map((_, i) => ` %${i + 1}`).join(""),
+        args0: names.map(name => ({type: "input_value", name})),
+        previousStatement: null,
+        nextStatement: null,
+        colour: color,
+        tooltip: "Wie der Block ohne „(Wert)“, nimmt aber einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."
+    });
+}
+valueAction("focus_window", "Fenster fokussieren (Wert)", 160, ["VALUE"]);
+valueAction("close_window", "Fenster schließen (Wert)", 160, ["VALUE"]);
+valueAction("minimize_window", "Fenster minimieren (Wert)", 160, ["VALUE"]);
+valueAction("maximize_window", "Fenster maximieren (Wert)", 160, ["VALUE"]);
+valueAction("wait_window", "Warten bis Fenster existiert (Wert)", 290, ["VALUE"]);
+valueAction("move_window", "Fenster verschieben (Wert) nach X,Y", 160, ["VALUE", "POS"]);
+valueAction("resize_window", "Fenster Größe ändern (Wert) auf Breite,Höhe", 160, ["VALUE", "SIZE"]);
+valueAction("start_app", "Programm starten (Wert)", 160, ["VALUE"]);
+valueAction("start_app_hidden", "Programm unsichtbar starten (Wert)", 160, ["VALUE"]);
+valueAction("start_store_app", "Store-App starten (Wert)", 160, ["VALUE"]);
+valueAction("open_url", "Webseite öffnen (Wert)", 160, ["VALUE"]);
+valueAction("type_text", "Text tippen (Wert)", 20, ["VALUE"]);
+valueAction("set_clipboard", "Text in Zwischenablage kopieren (Wert)", 20, ["VALUE"]);
+valueAction("press_key", "Taste drücken (Wert)", 20, ["VALUE"]);
+valueAction("hotkey", "Tastenkombination (Wert)", 20, ["VALUE"]);
+valueAction("mouse_move", "Maus bewegen zu X,Y (Wert)", 260, ["VALUE"]);
+valueAction("mouse_drag", "Mit linker Taste ziehen zu X,Y (Wert)", 260, ["VALUE"]);
+valueAction("scroll", "Scrollen (Wert)", 260, ["VALUE"]);
+valueAction("wait", "Warte Sekunden (Wert)", 290, ["VALUE"]);
+valueAction("volume", "Lautstärke setzen in % (Wert)", 120, ["VALUE"]);
+
+definitions.push({type:"winctrl_window_exists_value",message0:"Fenster vorhanden (Wert) %1",args0:[{type:"input_value",name:"VALUE"}],output:"Boolean",colour:210});
+definitions.push({type:"winctrl_process_running_value",message0:"Prozess läuft (Wert) %1",args0:[{type:"input_value",name:"VALUE"}],output:"Boolean",colour:210});
+definitions.push({type:"winctrl_window_bounds_value",message0:"Fensterposition und -größe (X,Y,B,H) (Wert) %1",args0:[{type:"input_value",name:"VALUE"}],output:"String",colour:160,tooltip:"Liefert X,Y,Breite,Höhe des Fensters als Text, z.B. für eine Variable."});
+definitions.push({type:"winctrl_file_exists_value",message0:"Datei vorhanden (Wert) %1",args0:[{type:"input_value",name:"VALUE"}],output:"Boolean",colour:210});
+definitions.push({type:"winctrl_if_process_value",message0:"Wenn Prozess läuft (Wert) %1",args0:[{type:"input_value",name:"VALUE"}],message1:"dann %1",args1:[{type:"input_statement",name:"DO"}],message2:"sonst %1",args2:[{type:"input_statement",name:"ELSE"}],previousStatement:null,nextStatement:null,colour:210});
+definitions.push({
+    type: "winctrl_mouse_click_at_value",
+    message0: "Maus bewegen zu X,Y (Wert) %1 und klicken %2",
+    args0: [
+        {type: "input_value", name: "VALUE"},
+        {type: "field_dropdown", name: "BUTTON", options: [["Links", "left"], ["Rechts", "right"], ["Doppelklick", "double"], ["Mitte", "middle"]]}
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 260,
+    tooltip: "Bewegt die Maus zu X,Y aus einem Wertblock und klickt dort."
+});
+
+definitions.push({
+    type: "winctrl_notify_value",
+    message0: "Benachrichtigung (Wert) Typ %1 Titel %2 Text %3 Dauer %4 s Größe %5 Position %6 Stil %7 Balken %8 Text zentrieren %9 Vollbild %10",
+    args0: [
+        {type: "field_dropdown", name: "TYPE", options: [["Windows intern", "windows"], ["Popup-Fenster", "popup"]]},
+        {type: "input_value", name: "TITLE"},
+        {type: "input_value", name: "MESSAGE"},
+        {type: "field_number", name: "DURATION", value: 5, min: 1, max: 600, precision: 1},
+        {type: "field_input", name: "SIZE", text: "380,120"},
+        {type: "field_dropdown", name: "POSITION", options: [["Oben rechts", "top_right"], ["Oben links", "top_left"], ["Unten rechts", "bottom_right"], ["Unten links", "bottom_left"], ["Mitte", "center"]]},
+        {type: "field_dropdown", name: "STYLE", options: [["Dunkel", "dark"], ["Hell", "light"], ["Blau", "blue"]]},
+        {type: "field_dropdown", name: "BAR", options: [["An", "on"], ["Aus", "off"]]},
+        {type: "field_dropdown", name: "CENTER", options: [["Aus", "off"], ["An", "on"]]},
+        {type: "field_dropdown", name: "FULLSCREEN", options: [["Aus", "off"], ["An", "on"]]}
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 45,
+    tooltip: "Wie „Benachrichtigung“, nimmt aber Titel und Text als Wertblock an. Alle anderen Einstellungen bleiben fest."
+});
+
+definitions.push({
+    type: "winctrl_screenshot_value",
+    message0: "Screenshot speichern unter (Wert) %1 Bildschirm %2 Bereich %3",
+    args0: [
+        {type: "input_value", name: "VALUE"},
+        {type: "field_dropdown", name: "SCREEN", options: [["Alle Monitore", "all"], ["Hauptmonitor", "primary"], ["Zweiter Monitor", "secondary"]]},
+        {type: "input_value", name: "AREA"}
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 200,
+    tooltip: "Wie „Screenshot speichern“, nimmt aber Pfad und Bereich (links,oben,rechts,unten) als Wertblock an."
+});
+
+function ocrValueArgs() {
+    return [{type: "input_value", name: "AREA"}, ...ocrArgs().slice(1)];
+}
+definitions.push({
+    type: "winctrl_read_text_value",
+    message0: "Text lesen (Wert) Bereich %1 Bildschirm %2 Sprache %3",
+    args0: ocrValueArgs(),
+    output: "String",
+    colour: 190,
+    tooltip: OCR_TOOLTIP
+});
+definitions.push({
+    type: "winctrl_wait_text_value",
+    message0: "Warten bis Text erscheint (Wert) %1 Bereich %2 Bildschirm %3 Sprache %4 maximal %5 Sekunden",
+    args0: [{type: "input_value", name: "VALUE"}, ...ocrArgs(), {type: "field_number", name: "SECONDS", value: 10, min: 0, max: 7200}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 190,
+    tooltip: OCR_TOOLTIP
+});
+definitions.push({
+    type: "winctrl_click_text_value",
+    message0: "Auf Text klicken (Wert) %1 Bereich %2 Bildschirm %3 Sprache %4 Maustaste %5",
+    args0: [{type: "input_value", name: "VALUE"}, ...ocrArgs(), {type: "field_dropdown", name: "BUTTON", options: [["Links", "left"], ["Rechts", "right"], ["Doppelklick", "double"], ["Mitte", "middle"]]}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 260,
+    tooltip: OCR_TOOLTIP
+});
+
+function imageValueArgs() {
+    return [{type: "input_value", name: "IMAGE"}, ...imageArgs().slice(1)];
+}
+definitions.push({
+    type: "winctrl_image_exists_value",
+    message0: "Bild gefunden (Wert) %1 Bildschirm %2 Konfidenz %3",
+    args0: imageValueArgs(),
+    output: "Boolean",
+    colour: 200,
+    tooltip: IMAGE_TOOLTIP
+});
+definitions.push({
+    type: "winctrl_image_position_value",
+    message0: "Position von Bild (X,Y) (Wert) %1 Bildschirm %2 Konfidenz %3",
+    args0: imageValueArgs(),
+    output: "String",
+    colour: 200,
+    tooltip: IMAGE_TOOLTIP
+});
+definitions.push({
+    type: "winctrl_wait_image_value",
+    message0: "Warten bis Bild erscheint (Wert) %1 Bildschirm %2 Konfidenz %3 maximal %4 Sekunden",
+    args0: [...imageValueArgs(), {type: "field_number", name: "SECONDS", value: 10, min: 0, max: 7200}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 200,
+    tooltip: IMAGE_TOOLTIP
+});
+definitions.push({
+    type: "winctrl_click_image_value",
+    message0: "Auf Bild klicken (Wert) %1 Bildschirm %2 Konfidenz %3 Maustaste %4",
+    args0: [...imageValueArgs(), {type: "field_dropdown", name: "BUTTON", options: [["Links", "left"], ["Rechts", "right"], ["Doppelklick", "double"], ["Mitte", "middle"]]}],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 260,
+    tooltip: IMAGE_TOOLTIP
+});
+
+addBlocks("Programme", ["winctrl_focus_window_value", "winctrl_close_window_value", "winctrl_minimize_window_value",
+    "winctrl_maximize_window_value", "winctrl_wait_window_value", "winctrl_move_window_value", "winctrl_resize_window_value",
+    "winctrl_window_bounds_value", "winctrl_if_process_value", "winctrl_start_app_value", "winctrl_start_app_hidden_value",
+    "winctrl_start_store_app_value", "winctrl_open_url_value"]);
+addBlocks("Abfragen", ["winctrl_window_exists_value", "winctrl_process_running_value", "winctrl_file_exists_value"]);
+addBlocks("OCR", ["winctrl_read_text_value", "winctrl_wait_text_value", "winctrl_click_text_value"]);
+addBlocks("Eingabe", ["winctrl_type_text_value", "winctrl_set_clipboard_value", "winctrl_press_key_value", "winctrl_hotkey_value"]);
+addBlocks("Maus", ["winctrl_mouse_move_value", "winctrl_mouse_drag_value", "winctrl_mouse_click_at_value", "winctrl_scroll_value"]);
+addBlocks("Bildschirm", ["winctrl_screenshot_value"]);
+addBlocks("Bilderkennung", ["winctrl_image_exists_value", "winctrl_image_position_value", "winctrl_wait_image_value", "winctrl_click_image_value"]);
+addBlocks("Medien", ["winctrl_volume_value"]);
+addBlocks("System", ["winctrl_wait_value", "winctrl_notify_value"]);
 
 // Editor wizards: read mouse coordinates and window titles for the selected block.
 const wizardPointBlocks = new Set(["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click_at"]);
