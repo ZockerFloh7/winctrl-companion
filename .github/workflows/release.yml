@@ -68,6 +68,15 @@ jobs:
             WinCtrl Companion ${{ env.VERSION }} für Windows x64.
 
             Neu in 0.1.5:
+            - Suchleiste oben in der Toolbox: Blöcke nach Name, Beschreibung und Gruppe suchen und per Klick oder Enter einfügen
+            - Toolbox aufgeräumt: 12 Gruppen; „Bildschirm“, „Warten“, „Abfragen“ und „Benachrichtigung“ sind in „System“, „Parameter“ und „Starten“ in „WinCtrl“; „WinCtrl“ heißt jetzt die frühere Gruppe „Ausgabe“
+            - Alle 12 Gruppenfarben neu verteilt und klar unterscheidbar
+            - „PC“-Block mit Auswahl Herunterfahren, Neustarten, Abmelden, Ruhezustand sowie „jetzt“ oder Wartezeit in Sekunden, Minuten oder Stunden
+            - „Maus scrollen“ mit Auswahl Hoch/Runter und Wertblock
+            - Neuer Block „Taste drücken“ mit Tasten-Dropdown; der bisherige Block mit Wert bleibt
+            - „Tastenkombination“ zusätzlich mit 2 oder 3 Tasten per Dropdown; der bisherige Block mit Wert bleibt
+            - „Logge“ nimmt jetzt einen Wertblock für den Text an (Vorgabe „Mein Logeintrag“); der Block „Logge Wert“ ist entfernt
+            - „Parameter“ zeigt „Standard-Wert“
             - 35 neue Blöcke mit Wert-Eingang: Fenstertitel, Prozessname, Suchtext, Programme, Apps, Adressen, Tasten, Klickposition, Dateipfade, Bildpfade, Screenshot-Pfad und -Bereich, Benachrichtigungstitel und -text sowie Zahlen wie Wartezeit, Scrollen und Lautstärke nehmen einen Wertblock an (Variable, Parameter, Text, Abfrage)
             - Text einfügen: fügt Text aus einem verbundenen Wertblock ein
 

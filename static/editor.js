@@ -46,26 +46,35 @@ action("scroll", "Scrollen (negativ = abwärts)", "3", 260);
 action("media", "Medienaktion", "play_pause", 120, [["Play/Pause", "play_pause"], ["Nächster Titel", "next"], ["Vorheriger Titel", "prev"], ["Stopp", "stop"], ["Lauter", "volume_up"], ["Leiser", "volume_down"], ["Stumm", "mute"]]);
 action("wait", "Warte Sekunden", "1", 290);
 action("lock_pc", "PC sperren", null, 0);
-action("shutdown_pc", "PC in 10 Sekunden herunterfahren", null, 0);
+definitions.push({
+    type: "winctrl_shutdown_pc",
+    message0: "PC %1 %2 jetzt",
+    args0: [
+        {type: "field_dropdown", name: "ACTION", options: [["Herunterfahren", "shutdown"], ["Neustarten", "restart"], ["Abmelden", "logoff"], ["Ruhezustand", "hibernate"]]},
+        {type: "field_checkbox", name: "NOW", text: "", checked: false}
+    ],
+    message1: "in %1 %2",
+    args1: [
+        {type: "field_input", name: "DELAY", text: "10"},
+        {type: "field_dropdown", name: "UNIT", options: [["Sekunden", "seconds"], ["Minuten", "minutes"], ["Stunden", "hours"]]}
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 0,
+    tooltip: "PC-Aktion: Herunterfahren, Neustarten, Abmelden oder Ruhezustand. Häkchen setzen für sofort, sonst Wartezeit in Sekunden, Minuten oder Stunden. Abmelden und Ruhezustand gehen nur sofort."
+});
 
 definitions.push({
     type: "winctrl_log",
     message0: "Logge %1 %2",
     args0: [
         {type: "field_dropdown", name: "LEVEL", options: [["Info", "INFO"], ["Warnung", "WARNING"], ["Fehler", "ERROR"], ["Debug", "DEBUG"]]},
-        {type: "field_input", name: "VALUE", text: "Mein Logeintrag"}
+        {type: "input_value", name: "TEXT"}
     ],
     previousStatement: null,
     nextStatement: null,
-    colour: 45
-});
-definitions.push({
-    type: "winctrl_log_value",
-    message0: "Logge Wert %1",
-    args0: [{type: "input_value", name: "TEXT"}],
-    previousStatement: null,
-    nextStatement: null,
-    colour: 45
+    colour: 45,
+    tooltip: "Schreibt einen Text ins Log. Der Text kann aus einem Wertblock kommen, z. B. Variable, Parameter oder Text."
 });
 
 definitions.push({
@@ -128,30 +137,24 @@ const cat = (name, types) => ({kind: "category", name, contents: types.map(type 
 const toolbox = {
     kind: "categoryToolbox",
     contents: [
-        cat("Start", ["winctrl_when"]),
-        cat("Ausgabe", ["winctrl_return_value", "winctrl_log", "winctrl_log_value", "winctrl_notify_value"]),
+        cat("WinCtrl", ["winctrl_when", "winctrl_return_value", "winctrl_log", "winctrl_param"]),
         cat("Logik", ["controls_if", "logic_compare", "logic_operation", "logic_negate", "logic_boolean"]),
         cat("Schleifen", ["controls_repeat_ext", "controls_whileUntil", "winctrl_loop", "controls_flow_statements", "winctrl_try_catch", "winctrl_retry", "winctrl_error_message"]),
         {kind: "category", name: "Variablen", custom: "VARIABLE"},
         cat("Werte", ["math_number", "math_arithmetic", "text"]),
-        cat("Parameter", ["winctrl_param"]),
         cat("Fenster", ["winctrl_focus_window_value", "winctrl_close_window_value", "winctrl_minimize_window_value", "winctrl_maximize_window_value", "winctrl_wait_window_value", "winctrl_move_window_value", "winctrl_resize_window_value", "winctrl_window_bounds_value", "winctrl_window_exists_value"]),
         cat("Programme", ["winctrl_start_app_value", "winctrl_start_app_hidden_value", "winctrl_open_url_value", "winctrl_process_running_value", "winctrl_if_process_value"]),
-        cat("Eingabe", ["winctrl_type_text_value", "winctrl_paste_text_value", "winctrl_set_clipboard_value", "winctrl_press_key_value", "winctrl_hotkey_value"]),
-        cat("Maus", ["winctrl_mouse_click", "winctrl_double_click", "winctrl_mouse_move_value", "winctrl_mouse_drag_value", "winctrl_mouse_click_at_value", "winctrl_scroll_value"]),
-        cat("Abfragen", ["winctrl_clipboard", "winctrl_file_exists_value"]),
-        cat("Bildschirm", ["winctrl_screenshot_value", "winctrl_screenshot_path", "winctrl_monitor_off"]),
+        cat("Eingabe & Maus", ["winctrl_type_text_value", "winctrl_paste_text_value", "winctrl_set_clipboard_value", "winctrl_press_key_choice", "winctrl_press_key_value", "winctrl_hotkey_two", "winctrl_hotkey_three", "winctrl_hotkey_value", "winctrl_mouse_click", "winctrl_double_click", "winctrl_mouse_move_value", "winctrl_mouse_drag_value", "winctrl_mouse_click_at_value", "winctrl_scroll_value"]),
         cat("Bilderkennung", ["winctrl_image_exists_value", "winctrl_image_position_value", "winctrl_wait_image_value", "winctrl_click_image_value"]),
         cat("OCR", ["winctrl_read_text_value", "winctrl_wait_text_value", "winctrl_click_text_value"]),
         cat("Medien", ["winctrl_media", "winctrl_mute", "winctrl_media_next", "winctrl_media_previous", "winctrl_volume_value"]),
-        cat("Warten", ["winctrl_wait_value"]),
-        cat("System", ["winctrl_lock_pc", "winctrl_shutdown_pc"])
+        cat("System", ["winctrl_screenshot_value", "winctrl_screenshot_path", "winctrl_monitor_off", "winctrl_wait_value", "winctrl_clipboard", "winctrl_file_exists_value", "winctrl_notify_value", "winctrl_lock_pc", "winctrl_shutdown_pc"])
     ]
 };
 
 definitions.push({
     type: "winctrl_param",
-    message0: "Parameter %1 Standard %2",
+    message0: "Parameter %1 Standard-Wert %2",
     args0: [
         {type: "field_input", name: "NAME", text: "title"},
         {type: "field_input", name: "DEFAULT", text: ""}
@@ -449,6 +452,7 @@ function init() {
     applyGroupColours();
     Blockly.defineBlocksWithJsonArray(definitions);
     addValueShadows();
+    addPcShutdownToggle();
     const gridColour = getComputedStyle(document.documentElement).getPropertyValue("--grid-line").trim() || "#cbd5e1";
     const options = {
         toolbox,
@@ -506,6 +510,7 @@ function init() {
         if (e && !e.isUiEvent) updateDirty();
         if (e && ["selected", "create", "delete"].includes(e.type)) updateWizard();
     });
+    initBlockSearch();
 }
 
 
@@ -726,15 +731,93 @@ valueAction("open_url", "Webseite öffnen", 160, ["VALUE"]);
 valueAction("type_text", "Text tippen", 20, ["VALUE"]);
 valueAction("set_clipboard", "Text in Zwischenablage kopieren", 20, ["VALUE"]);
 valueAction("press_key", "Taste drücken", 20, ["VALUE"]);
+definitions.push({
+    type: "winctrl_press_key_choice",
+    message0: "Taste drücken %1",
+    args0: [{
+        type: "field_dropdown",
+        name: "VALUE",
+        options: [
+            ["Enter", "enter"], ["Leertaste", "space"], ["Tab", "tab"], ["Escape", "esc"],
+            ["Rücktaste", "backspace"], ["Entf", "delete"], ["Einfügen", "insert"],
+            ["Pos1", "home"], ["Ende", "end"], ["Bild auf", "pageup"], ["Bild ab", "pagedown"],
+            ["Pfeil hoch", "up"], ["Pfeil runter", "down"], ["Pfeil links", "left"], ["Pfeil rechts", "right"],
+            ["Feststelltaste", "capslock"],
+            ["F1", "f1"], ["F2", "f2"], ["F3", "f3"], ["F4", "f4"], ["F5", "f5"], ["F6", "f6"],
+            ["F7", "f7"], ["F8", "f8"], ["F9", "f9"], ["F10", "f10"], ["F11", "f11"], ["F12", "f12"]
+        ]
+    }],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 20,
+    searchLabel: "Taste drücken (Auswahl)",
+    tooltip: "Drückt eine ausgewählte Taste, z. B. Enter, Pfeil runter oder F5. Für freie Tastennamen den Block mit Wert nehmen."
+});
 valueAction("hotkey", "Tastenkombination", 20, ["VALUE"]);
+const HOTKEY_MODIFIERS = [["Strg", "ctrl"], ["Shift", "shift"], ["Alt", "alt"], ["Win", "win"]];
+const HOTKEY_MODIFIERS_SECOND = [["Shift", "shift"], ["Strg", "ctrl"], ["Alt", "alt"], ["Win", "win"]];
+const HOTKEY_KEYS = [
+    ["A", "a"], ["B", "b"], ["C", "c"], ["D", "d"], ["E", "e"], ["F", "f"], ["G", "g"],
+    ["H", "h"], ["I", "i"], ["J", "j"], ["K", "k"], ["L", "l"], ["M", "m"], ["N", "n"],
+    ["O", "o"], ["P", "p"], ["Q", "q"], ["R", "r"], ["S", "s"], ["T", "t"], ["U", "u"],
+    ["V", "v"], ["W", "w"], ["X", "x"], ["Y", "y"], ["Z", "z"],
+    ["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"],
+    ["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"], ["9", "9"],
+    ["F1", "f1"], ["F2", "f2"], ["F3", "f3"], ["F4", "f4"], ["F5", "f5"], ["F6", "f6"],
+    ["F7", "f7"], ["F8", "f8"], ["F9", "f9"], ["F10", "f10"], ["F11", "f11"], ["F12", "f12"],
+    ["Tab", "tab"], ["Enter", "enter"], ["Leertaste", "space"], ["Escape", "esc"],
+    ["Rücktaste", "backspace"], ["Entf", "delete"], ["Einfügen", "insert"],
+    ["Pos1", "home"], ["Ende", "end"], ["Bild auf", "pageup"], ["Bild ab", "pagedown"],
+    ["Pfeil hoch", "up"], ["Pfeil runter", "down"], ["Pfeil links", "left"], ["Pfeil rechts", "right"]
+];
+const hotkeyKeys = first => [...first, ...HOTKEY_KEYS.filter(([, value]) => !first.some(([, head]) => head === value))];
+definitions.push({
+    type: "winctrl_hotkey_two",
+    message0: "Tastenkombination %1 + %2",
+    args0: [
+        {type: "field_dropdown", name: "KEY1", options: HOTKEY_MODIFIERS},
+        {type: "field_dropdown", name: "KEY2", options: hotkeyKeys([["S", "s"], ["C", "c"], ["V", "v"], ["X", "x"]])}
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 20,
+    searchLabel: "Tastenkombination (2 Tasten)",
+    tooltip: "Drückt zwei Tasten zusammen, z. B. Strg + S. Die erste Taste ist eine Zusatztaste."
+});
+definitions.push({
+    type: "winctrl_hotkey_three",
+    message0: "Tastenkombination %1 + %2 + %3",
+    args0: [
+        {type: "field_dropdown", name: "KEY1", options: HOTKEY_MODIFIERS},
+        {type: "field_dropdown", name: "KEY2", options: HOTKEY_MODIFIERS_SECOND},
+        {type: "field_dropdown", name: "KEY3", options: hotkeyKeys([["Esc", "esc"]])}
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 20,
+    searchLabel: "Tastenkombination (3 Tasten)",
+    tooltip: "Drückt drei Tasten zusammen, z. B. Strg + Shift + Esc. Die ersten zwei Tasten sind Zusatztasten."
+});
 valueAction("mouse_move", "Maus bewegen zu X,Y", 260, ["VALUE"]);
 valueAction("mouse_drag", "Mit linker Taste ziehen zu X,Y", 260, ["VALUE"]);
-valueAction("scroll", "Scrollen", 260, ["VALUE"]);
+definitions.push({
+    type: "winctrl_scroll_value",
+    message0: "Maus scrollen %1 %2",
+    args0: [
+        {type: "field_dropdown", name: "DIRECTION", options: [["Hoch", "up"], ["Runter", "down"]]},
+        {type: "input_value", name: "VALUE"}
+    ],
+    previousStatement: null,
+    nextStatement: null,
+    colour: 260,
+    tooltip: "Scrollt die Maus nach oben oder unten. Der Wert ist die Stärke, z. B. 3."
+});
 valueAction("wait", "Warte Sekunden", 290, ["VALUE"]);
 valueAction("volume", "Lautstärke setzen in %", 120, ["VALUE"]);
 
 // Default text for the shadow block in each value input. Empty defaults get no shadow.
 const VALUE_SHADOWS = {
+    winctrl_log: {TEXT: "Mein Logeintrag"},
     winctrl_focus_window_value: {VALUE: "Editor"},
     winctrl_close_window_value: {VALUE: "Editor"},
     winctrl_minimize_window_value: {VALUE: "Editor"},
@@ -775,23 +858,17 @@ const VALUE_SHADOWS = {
 // One colour per toolbox category. Hidden legacy blocks get the colour of their
 // value variant, so saved plans look the same as new plans.
 const GROUP_COLOURS = {
-    Start: 230,
-    Ausgabe: 45,
+    WinCtrl: 60,
     Logik: 210,
     Schleifen: 120,
     Variablen: 330,
-    Werte: 230,
-    Parameter: 30,
-    Fenster: 160,
-    Programme: 280,
-    Eingabe: 20,
-    Maus: 260,
-    Abfragen: 200,
-    Bildschirm: 190,
-    Bilderkennung: 310,
+    Werte: 150,
+    Fenster: 240,
+    Programme: 270,
+    "Eingabe & Maus": 30,
+    Bilderkennung: 300,
     OCR: 180,
-    Medien: 60,
-    Warten: 90,
+    Medien: 90,
     System: 0
 };
 
@@ -808,14 +885,42 @@ function applyGroupColours() {
             if (base) base.colour = colour;
         }
     }
-    const text = Blockly.Blocks.text;
-    if (text) {
-        const init = text.init;
-        text.init = function() {
+    for (const type of ["math_number", "math_arithmetic", "text"]) {
+        const builtin = Blockly.Blocks[type];
+        if (!builtin) continue;
+        const init = builtin.init;
+        builtin.init = function() {
             init.call(this);
             this.setColour(GROUP_COLOURS.Werte);
         };
     }
+}
+
+function addPcShutdownToggle() {
+    const definition = Blockly.Blocks["winctrl_shutdown_pc"];
+    if (!definition) return;
+    const init = definition.init;
+    definition.init = function() {
+        init.call(this);
+        const delayRow = () => this.inputList.find(input => input.fieldRow.some(field => field.name === "DELAY"));
+        const update = value => {
+            const raw = value !== undefined ? value : this.getFieldValue("NOW");
+            const now = String(raw).toUpperCase() === "TRUE";
+            const row = delayRow();
+            if (row) row.setVisible(!now);
+            if (this.rendered) this.queueRender();
+        };
+        const field = this.getField("NOW");
+        if (field) {
+            const validator = field.getValidator();
+            field.setValidator(value => {
+                const result = validator ? validator.call(field, value) : value;
+                update(result);
+                return result;
+            });
+        }
+        update();
+    };
 }
 
 function addValueShadows() {
@@ -1248,6 +1353,140 @@ function updateWizard() {
         btn.onclick = () => showWindowPicker(wizardBlockId);
         actions.append(btn);
     }
+}
+
+const BUILTIN_SEARCH = {
+    controls_if: {label: "Wenn ... dann ... sonst", category: "Logik", terms: "Bedingung falls"},
+    logic_compare: {label: "Vergleich", category: "Logik", terms: "gleich ungleich kleiner größer"},
+    logic_operation: {label: "und / oder", category: "Logik", terms: "Verknüpfung"},
+    logic_negate: {label: "nicht", category: "Logik", terms: "Negation umkehren"},
+    logic_boolean: {label: "wahr / falsch", category: "Logik", terms: "Wahrheitswert"},
+    controls_repeat_ext: {label: "Wiederhole ... mal", category: "Schleifen", terms: "Schleife wiederholen"},
+    controls_whileUntil: {label: "Wiederhole solange / bis", category: "Schleifen", terms: "Schleife Bedingung"},
+    controls_flow_statements: {label: "Schleife abbrechen / weiter", category: "Schleifen", terms: "break continue"},
+    math_number: {label: "Zahl", category: "Werte", terms: "Zahlenwert"},
+    math_arithmetic: {label: "Rechenoperation", category: "Werte", terms: "plus minus mal geteilt rechnen"},
+    text: {label: "Text", category: "Werte", terms: "Textblock"},
+    variables_set: {label: "Variable setzen", category: "Variablen", terms: "Variable speichern"},
+    variables_get: {label: "Variable lesen", category: "Variablen", terms: "Variable Wert"},
+    math_change: {label: "Variable erhöhen", category: "Variablen", terms: "Variable ändern addieren"}
+};
+
+function searchNorm(text) {
+    return String(text).toLocaleLowerCase("de").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function blockSearchEntries() {
+    const defsByType = new Map(definitions.map(d => [d.type, d]));
+    const entries = [], seen = new Set();
+    const add = (type, category) => {
+        if (seen.has(type)) return;
+        seen.add(type);
+        const def = defsByType.get(type);
+        const builtin = BUILTIN_SEARCH[type];
+        if (!def && !builtin) return;
+        const label = def
+            ? String(def.searchLabel || def.message0 || type).replace(/%\d+/g, "").replace(/\s+/g, " ").trim()
+            : builtin.label;
+        const terms = def ? (def.tooltip || "") : (builtin.terms || "");
+        const categoryName = category || builtin.category;
+        entries.push({
+            type, label, category: categoryName,
+            haystack: searchNorm([label, terms, categoryName, type].join(" "))
+        });
+    };
+    for (const category of toolbox.contents) {
+        for (const item of category.contents || []) {
+            if (item.kind === "block") add(item.type, category.name);
+        }
+    }
+    for (const type of Object.keys(BUILTIN_SEARCH)) add(type, null);
+    return entries;
+}
+
+function initBlockSearch() {
+    const toolboxDiv = document.querySelector("#blocklyDiv .blocklyToolboxDiv");
+    if (!toolboxDiv) return;
+    const box = document.createElement("div");
+    box.className = "block-search";
+    const input = document.createElement("input");
+    input.type = "search";
+    input.id = "blockSearch";
+    input.placeholder = "Block suchen …";
+    input.setAttribute("aria-label", "Block suchen");
+    input.autocomplete = "off";
+    const results = document.createElement("div");
+    results.className = "block-search-results";
+    results.hidden = true;
+    box.append(input, results);
+    toolboxDiv.insertBefore(box, toolboxDiv.firstChild);
+    let entries = null, offset = 0;
+    const hide = () => { results.hidden = true; };
+    const addBlock = type => {
+        if (!workspace) return;
+        const block = workspace.newBlock(type);
+        block.initSvg();
+        block.render();
+        const m = workspace.getMetrics();
+        const step = (offset++ % 6) * 24;
+        block.moveBy(Math.max(0, m.viewLeft) + 48 + step, Math.max(0, m.viewTop) + 48 + step);
+        block.select();
+        input.value = "";
+        hide();
+    };
+    const update = () => {
+        const tokens = searchNorm(input.value).split(/\s+/).filter(Boolean);
+        results.replaceChildren();
+        if (!tokens.length) { hide(); return; }
+        if (!entries) entries = blockSearchEntries();
+        const matches = entries.filter(e => tokens.every(t => e.haystack.includes(t)));
+        if (!matches.length) {
+            const empty = document.createElement("div");
+            empty.className = "block-search-empty";
+            empty.textContent = "Kein Block gefunden.";
+            results.append(empty);
+        } else {
+            for (const e of matches) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                const name = document.createElement("span");
+                name.textContent = e.label;
+                const category = document.createElement("span");
+                category.className = "block-search-cat";
+                category.textContent = e.category;
+                btn.append(name, category);
+                btn.addEventListener("mousedown", ev => ev.preventDefault());
+                btn.addEventListener("click", () => addBlock(e.type));
+                results.append(btn);
+            }
+        }
+        results.hidden = false;
+    };
+    input.addEventListener("input", update);
+    input.addEventListener("focus", () => { if (input.value.trim()) update(); });
+    input.addEventListener("keydown", e => {
+        if (e.key === "Escape") { input.value = ""; hide(); e.stopPropagation(); }
+        else if (e.key === "Enter") {
+            const first = results.querySelector("button");
+            if (first) { e.preventDefault(); e.stopPropagation(); first.click(); }
+        } else if (e.key === "ArrowDown") {
+            const first = results.querySelector("button");
+            if (first) { e.preventDefault(); first.focus(); }
+        }
+    });
+    results.addEventListener("keydown", e => {
+        const buttons = [...results.querySelectorAll("button")];
+        const index = buttons.indexOf(document.activeElement);
+        if (e.key === "ArrowDown" && index >= 0 && index < buttons.length - 1) {
+            e.preventDefault(); buttons[index + 1].focus();
+        } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (index > 0) buttons[index - 1].focus(); else input.focus();
+        } else if (e.key === "Escape") {
+            e.preventDefault(); input.focus(); hide();
+        }
+    });
+    document.addEventListener("mousedown", e => { if (!box.contains(e.target)) hide(); });
 }
 
 async function initStoreAppBlock() {

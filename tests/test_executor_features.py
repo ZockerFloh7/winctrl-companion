@@ -85,6 +85,10 @@ class ExecutorTests(unittest.TestCase):
         self.run_plan(inp(block('winctrl_log_value'), 'TEXT', block('text', TEXT='Wert')))
         self.assertIn(('INFO', 'Wert'), self.logs)
 
+    def test_log_value_input(self):
+        self.run_plan(inp(block('winctrl_log', LEVEL='WARNING'), 'TEXT', block('text', TEXT='Wert')))
+        self.assertIn(('WARNING', 'Wert'), self.logs)
+
     def test_program(self):
         with patch('executor.shutil.which', return_value='notepad.exe'), patch('executor.subprocess.Popen') as popen:
             popen.return_value.pid = 123
@@ -134,6 +138,12 @@ class ExecutorTests(unittest.TestCase):
     def test_hotkey(self):
         self.run_plan(block('winctrl_hotkey', 'ctrl+s'))
         self.gui.hotkey.assert_called_with('ctrl', 's')
+
+    def test_hotkey_choice(self):
+        self.run_plan(block('winctrl_hotkey_two', KEY1='ctrl', KEY2='s'))
+        self.gui.hotkey.assert_called_with('ctrl', 's')
+        self.run_plan(block('winctrl_hotkey_three', KEY1='ctrl', KEY2='shift', KEY3='esc'))
+        self.gui.hotkey.assert_called_with('ctrl', 'shift', 'esc')
 
     def test_set_clipboard(self):
         self.run_plan(block('winctrl_set_clipboard', 'Hallo Welt'))
@@ -360,6 +370,10 @@ class ExecutorTests(unittest.TestCase):
     def test_scroll(self):
         self.run_plan(block('winctrl_scroll', '-3'))
         self.gui.scroll.assert_called_with(-3)
+
+    def test_press_key_choice(self):
+        self.run_plan(block('winctrl_press_key_choice', 'pagedown'))
+        self.gui.press.assert_called_with('pagedown')
 
     def test_media(self):
         for key, expected in executor.MEDIA.items():
