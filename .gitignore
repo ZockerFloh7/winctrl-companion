@@ -8,6 +8,9 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Local checkout of the separate ioBroker.winctrl adapter repository
+/adapter/
+
 # Local configuration, actions and logs
 /data/
 /logs/
