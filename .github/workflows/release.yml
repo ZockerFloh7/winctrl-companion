@@ -68,8 +68,8 @@ jobs:
             WinCtrl Companion ${{ env.VERSION }} für Windows x64.
 
             Neu in 0.1.5:
-            - 35 neue Blöcke „(Wert)“: Fenstertitel, Prozessname, Suchtext, Programme, Apps, Adressen, Tasten, Klickposition, Dateipfade, Bildpfade, Screenshot-Pfad und -Bereich, Benachrichtigungstitel und -text sowie Zahlen wie Wartezeit, Scrollen und Lautstärke nehmen einen Wertblock an (Variable, Parameter, Text, Abfrage)
-            - Text einfügen (Wert): fügt Text aus einem verbundenen Wertblock ein
+            - 35 neue Blöcke mit Wert-Eingang: Fenstertitel, Prozessname, Suchtext, Programme, Apps, Adressen, Tasten, Klickposition, Dateipfade, Bildpfade, Screenshot-Pfad und -Bereich, Benachrichtigungstitel und -text sowie Zahlen wie Wartezeit, Scrollen und Lautstärke nehmen einen Wertblock an (Variable, Parameter, Text, Abfrage)
+            - Text einfügen: fügt Text aus einem verbundenen Wertblock ein
 
             Enthalten aus 0.1.4:
             - Bildschirm ein- und ausschalten als Blockly-Block „Bildschirm“ (alle Monitore zusammen). Das Einschalten per Block klappt nicht bei jedem Monitor.

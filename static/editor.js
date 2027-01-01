@@ -31,7 +31,7 @@ action("type_text", "Text tippen (ASCII)", "Hallo", 20);
 action("paste_text", "Text einfügen (Unicode)", "Hallo Welt", 20);
 definitions.push({
     type: "winctrl_paste_text_value",
-    message0: "Text einfügen (Wert) %1",
+    message0: "Text einfügen %1",
     args0: [{type: "input_value", name: "TEXT"}],
     previousStatement: null,
     nextStatement: null,
@@ -79,7 +79,7 @@ definitions.push({
 });
 definitions.push({
     type: "winctrl_return_value",
-    message0: "Rückgabewert senden (Wert) %1",
+    message0: "Rückgabewert senden %1",
     args0: [{type: "input_value", name: "TEXT"}],
     previousStatement: null,
     nextStatement: null,
@@ -121,7 +121,7 @@ definitions.push({
     message0: "Pfad des letzten Screenshots",
     output: "String",
     colour: 200,
-    tooltip: "Vollständiger Pfad der zuletzt in dieser Aktion gespeicherten Datei, z. B. für „Rückgabewert senden (Wert)“"
+    tooltip: "Vollständiger Pfad der zuletzt in dieser Aktion gespeicherten Datei, z. B. für „Rückgabewert senden“"
 });
 
 const cat = (name, types) => ({kind: "category", name, contents: types.map(type => ({kind: "block", type}))});
@@ -129,21 +129,23 @@ const toolbox = {
     kind: "categoryToolbox",
     contents: [
         cat("Start", ["winctrl_when"]),
-        cat("Antwort / Log", ["winctrl_return", "winctrl_return_value", "winctrl_log", "winctrl_log_value"]),
+        cat("Ausgabe", ["winctrl_return_value", "winctrl_log", "winctrl_log_value", "winctrl_notify_value"]),
         cat("Logik", ["controls_if", "logic_compare", "logic_operation", "logic_negate", "logic_boolean"]),
-        cat("Schleifen", ["controls_repeat_ext", "controls_whileUntil"]),
+        cat("Schleifen", ["controls_repeat_ext", "controls_whileUntil", "winctrl_loop", "controls_flow_statements", "winctrl_try_catch", "winctrl_retry", "winctrl_error_message"]),
         {kind: "category", name: "Variablen", custom: "VARIABLE"},
         cat("Werte", ["math_number", "math_arithmetic", "text"]),
         cat("Parameter", ["winctrl_param"]),
-        cat("Programme", ["winctrl_start_app", "winctrl_start_app_hidden", "winctrl_open_url", "winctrl_focus_window"]),
-        cat("Eingabe", ["winctrl_press_key", "winctrl_hotkey", "winctrl_type_text", "winctrl_paste_text", "winctrl_paste_text_value", "winctrl_set_clipboard"]),
-        cat("Maus", ["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click", "winctrl_scroll"]),
-        cat("Abfragen", ["winctrl_window_exists", "winctrl_file_exists", "winctrl_clipboard"]),
-        cat("Bildschirm", ["winctrl_screenshot", "winctrl_screenshot_path"]),
-        cat("Bilderkennung", ["winctrl_image_exists", "winctrl_image_position", "winctrl_wait_image", "winctrl_click_image"]),
-        cat("OCR", ["winctrl_read_text", "winctrl_wait_text", "winctrl_click_text"]),
-        cat("Medien", ["winctrl_media"]),
-        cat("System", ["winctrl_wait", "winctrl_lock_pc", "winctrl_monitor_off", "winctrl_shutdown_pc", "winctrl_notify"])
+        cat("Fenster", ["winctrl_focus_window_value", "winctrl_close_window_value", "winctrl_minimize_window_value", "winctrl_maximize_window_value", "winctrl_wait_window_value", "winctrl_move_window_value", "winctrl_resize_window_value", "winctrl_window_bounds_value", "winctrl_window_exists_value"]),
+        cat("Programme", ["winctrl_start_app_value", "winctrl_start_app_hidden_value", "winctrl_open_url_value", "winctrl_process_running_value", "winctrl_if_process_value"]),
+        cat("Eingabe", ["winctrl_type_text_value", "winctrl_paste_text_value", "winctrl_set_clipboard_value", "winctrl_press_key_value", "winctrl_hotkey_value"]),
+        cat("Maus", ["winctrl_mouse_click", "winctrl_double_click", "winctrl_mouse_move_value", "winctrl_mouse_drag_value", "winctrl_mouse_click_at_value", "winctrl_scroll_value"]),
+        cat("Abfragen", ["winctrl_clipboard", "winctrl_file_exists_value"]),
+        cat("Bildschirm", ["winctrl_screenshot_value", "winctrl_screenshot_path", "winctrl_monitor_off"]),
+        cat("Bilderkennung", ["winctrl_image_exists_value", "winctrl_image_position_value", "winctrl_wait_image_value", "winctrl_click_image_value"]),
+        cat("OCR", ["winctrl_read_text_value", "winctrl_wait_text_value", "winctrl_click_text_value"]),
+        cat("Medien", ["winctrl_media", "winctrl_mute", "winctrl_media_next", "winctrl_media_previous", "winctrl_volume_value"]),
+        cat("Warten", ["winctrl_wait_value"]),
+        cat("System", ["winctrl_lock_pc", "winctrl_shutdown_pc"])
     ]
 };
 
@@ -444,7 +446,9 @@ function init() {
         notify("Blockly konnte nicht geladen werden. Seite neu laden.", {kind: "error", duration: 0});
         return;
     }
+    applyGroupColours();
     Blockly.defineBlocksWithJsonArray(definitions);
+    addValueShadows();
     const gridColour = getComputedStyle(document.documentElement).getPropertyValue("--grid-line").trim() || "#cbd5e1";
     const options = {
         toolbox,
@@ -640,10 +644,6 @@ definitions.push({
         "Der Block wartet, bis das Popup zu ist. Dauer, Größe (Breite,Höhe in Pixeln), Position, Stil, Balken, Text zentrieren und Vollbild gelten nur für das Popup. " +
         "Text zentrieren gilt nur für den Text, nicht für den Titel. Vollbild deckt den ganzen Hauptbildschirm ab und ignoriert Größe und Position."
 });
-function addBlocks(category, types) {
-    const c=toolbox.contents.find(c=>c.name===category);
-    for(const type of types) c.contents.push({kind:"block",type});
-}
 definitions.push({
     type: "winctrl_mouse_click_at",
     message0: "Maus bewegen zu X,Y %1 und klicken %2",
@@ -656,7 +656,6 @@ definitions.push({
     colour: 260,
     tooltip: "Bewegt die Maus zu X,Y und klickt dort."
 });
-addBlocks("Maus",["winctrl_double_click","winctrl_mouse_click_at"]);
 function imageArgs() {
     return [
         {type: "field_input", name: "IMAGE", text: "%LOCALAPPDATA%\\WinCtrl\\data\\images\\vorlage.png"},
@@ -699,10 +698,6 @@ definitions.push({
     colour: 260,
     tooltip: IMAGE_TOOLTIP
 });
-addBlocks("Programme",["winctrl_close_window","winctrl_minimize_window","winctrl_maximize_window","winctrl_wait_window","winctrl_if_process","winctrl_move_window","winctrl_resize_window","winctrl_window_bounds"]);
-addBlocks("Abfragen",["winctrl_process_running"]);
-addBlocks("Medien",["winctrl_volume","winctrl_mute","winctrl_media_next","winctrl_media_previous"]);
-addBlocks("Schleifen",["winctrl_loop","controls_flow_statements","winctrl_try_catch","winctrl_retry","winctrl_error_message"]);
 
 // Value variants: every text or number field that often comes from a variable,
 // parameter or query also exists as a block with an input_value.
@@ -714,38 +709,140 @@ function valueAction(type, label, color, names) {
         previousStatement: null,
         nextStatement: null,
         colour: color,
-        tooltip: "Wie der Block ohne „(Wert)“, nimmt aber einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."
+        tooltip: "Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."
     });
 }
-valueAction("focus_window", "Fenster fokussieren (Wert)", 160, ["VALUE"]);
-valueAction("close_window", "Fenster schließen (Wert)", 160, ["VALUE"]);
-valueAction("minimize_window", "Fenster minimieren (Wert)", 160, ["VALUE"]);
-valueAction("maximize_window", "Fenster maximieren (Wert)", 160, ["VALUE"]);
-valueAction("wait_window", "Warten bis Fenster existiert (Wert)", 290, ["VALUE"]);
-valueAction("move_window", "Fenster verschieben (Wert) nach X,Y", 160, ["VALUE", "POS"]);
-valueAction("resize_window", "Fenster Größe ändern (Wert) auf Breite,Höhe", 160, ["VALUE", "SIZE"]);
-valueAction("start_app", "Programm starten (Wert)", 160, ["VALUE"]);
-valueAction("start_app_hidden", "Programm unsichtbar starten (Wert)", 160, ["VALUE"]);
-valueAction("start_store_app", "Store-App starten (Wert)", 160, ["VALUE"]);
-valueAction("open_url", "Webseite öffnen (Wert)", 160, ["VALUE"]);
-valueAction("type_text", "Text tippen (Wert)", 20, ["VALUE"]);
-valueAction("set_clipboard", "Text in Zwischenablage kopieren (Wert)", 20, ["VALUE"]);
-valueAction("press_key", "Taste drücken (Wert)", 20, ["VALUE"]);
-valueAction("hotkey", "Tastenkombination (Wert)", 20, ["VALUE"]);
-valueAction("mouse_move", "Maus bewegen zu X,Y (Wert)", 260, ["VALUE"]);
-valueAction("mouse_drag", "Mit linker Taste ziehen zu X,Y (Wert)", 260, ["VALUE"]);
-valueAction("scroll", "Scrollen (Wert)", 260, ["VALUE"]);
-valueAction("wait", "Warte Sekunden (Wert)", 290, ["VALUE"]);
-valueAction("volume", "Lautstärke setzen in % (Wert)", 120, ["VALUE"]);
+valueAction("focus_window", "Fenster fokussieren", 160, ["VALUE"]);
+valueAction("close_window", "Fenster schließen", 160, ["VALUE"]);
+valueAction("minimize_window", "Fenster minimieren", 160, ["VALUE"]);
+valueAction("maximize_window", "Fenster maximieren", 160, ["VALUE"]);
+valueAction("wait_window", "Warten bis Fenster existiert", 290, ["VALUE"]);
+valueAction("move_window", "Fenster verschieben nach X,Y", 160, ["VALUE", "POS"]);
+valueAction("resize_window", "Fenster Größe ändern auf Breite,Höhe", 160, ["VALUE", "SIZE"]);
+valueAction("start_app", "Programm starten", 160, ["VALUE"]);
+valueAction("start_app_hidden", "Programm unsichtbar starten", 160, ["VALUE"]);
+valueAction("start_store_app", "Store-App starten", 160, ["VALUE"]);
+valueAction("open_url", "Webseite öffnen", 160, ["VALUE"]);
+valueAction("type_text", "Text tippen", 20, ["VALUE"]);
+valueAction("set_clipboard", "Text in Zwischenablage kopieren", 20, ["VALUE"]);
+valueAction("press_key", "Taste drücken", 20, ["VALUE"]);
+valueAction("hotkey", "Tastenkombination", 20, ["VALUE"]);
+valueAction("mouse_move", "Maus bewegen zu X,Y", 260, ["VALUE"]);
+valueAction("mouse_drag", "Mit linker Taste ziehen zu X,Y", 260, ["VALUE"]);
+valueAction("scroll", "Scrollen", 260, ["VALUE"]);
+valueAction("wait", "Warte Sekunden", 290, ["VALUE"]);
+valueAction("volume", "Lautstärke setzen in %", 120, ["VALUE"]);
 
-definitions.push({type:"winctrl_window_exists_value",message0:"Fenster vorhanden (Wert) %1",args0:[{type:"input_value",name:"VALUE"}],output:"Boolean",colour:210});
-definitions.push({type:"winctrl_process_running_value",message0:"Prozess läuft (Wert) %1",args0:[{type:"input_value",name:"VALUE"}],output:"Boolean",colour:210});
-definitions.push({type:"winctrl_window_bounds_value",message0:"Fensterposition und -größe (X,Y,B,H) (Wert) %1",args0:[{type:"input_value",name:"VALUE"}],output:"String",colour:160,tooltip:"Liefert X,Y,Breite,Höhe des Fensters als Text, z.B. für eine Variable."});
-definitions.push({type:"winctrl_file_exists_value",message0:"Datei vorhanden (Wert) %1",args0:[{type:"input_value",name:"VALUE"}],output:"Boolean",colour:210});
-definitions.push({type:"winctrl_if_process_value",message0:"Wenn Prozess läuft (Wert) %1",args0:[{type:"input_value",name:"VALUE"}],message1:"dann %1",args1:[{type:"input_statement",name:"DO"}],message2:"sonst %1",args2:[{type:"input_statement",name:"ELSE"}],previousStatement:null,nextStatement:null,colour:210});
+// Default text for the shadow block in each value input. Empty defaults get no shadow.
+const VALUE_SHADOWS = {
+    winctrl_focus_window_value: {VALUE: "Editor"},
+    winctrl_close_window_value: {VALUE: "Editor"},
+    winctrl_minimize_window_value: {VALUE: "Editor"},
+    winctrl_maximize_window_value: {VALUE: "Editor"},
+    winctrl_wait_window_value: {VALUE: "Editor"},
+    winctrl_window_exists_value: {VALUE: "Editor"},
+    winctrl_move_window_value: {VALUE: "Editor", POS: "100,100"},
+    winctrl_resize_window_value: {VALUE: "Editor", SIZE: "800,600"},
+    winctrl_window_bounds_value: {VALUE: "Editor"},
+    winctrl_process_running_value: {VALUE: "notepad.exe"},
+    winctrl_if_process_value: {VALUE: "notepad.exe"},
+    winctrl_wait_text_value: {VALUE: "OK"},
+    winctrl_click_text_value: {VALUE: "OK"},
+    winctrl_start_app_value: {VALUE: "notepad.exe"},
+    winctrl_start_app_hidden_value: {VALUE: "powershell -NoProfile -File C:\\Skripte\\skript.ps1"},
+    winctrl_open_url_value: {VALUE: "https://example.com"},
+    winctrl_type_text_value: {VALUE: "Hallo"},
+    winctrl_set_clipboard_value: {VALUE: "Hallo Welt"},
+    winctrl_paste_text_value: {TEXT: "Hallo Welt"},
+    winctrl_press_key_value: {VALUE: "enter"},
+    winctrl_hotkey_value: {VALUE: "ctrl+s"},
+    winctrl_mouse_move_value: {VALUE: "500,400"},
+    winctrl_mouse_drag_value: {VALUE: "700,400"},
+    winctrl_mouse_click_at_value: {VALUE: "500,400"},
+    winctrl_scroll_value: {VALUE: "3"},
+    winctrl_wait_value: {VALUE: "1"},
+    winctrl_volume_value: {VALUE: "50"},
+    winctrl_file_exists_value: {VALUE: "C:\\Windows\\notepad.exe"},
+    winctrl_return_value: {TEXT: "OK"},
+    winctrl_notify_value: {TITLE: "WinCtrl", MESSAGE: "Fertig"},
+    winctrl_screenshot_value: {VALUE: "%USERPROFILE%\\Pictures\\WinCtrl\\screenshot.png"},
+    winctrl_image_exists_value: {IMAGE: "%LOCALAPPDATA%\\WinCtrl\\data\\images\\vorlage.png"},
+    winctrl_image_position_value: {IMAGE: "%LOCALAPPDATA%\\WinCtrl\\data\\images\\vorlage.png"},
+    winctrl_wait_image_value: {IMAGE: "%LOCALAPPDATA%\\WinCtrl\\data\\images\\vorlage.png"},
+    winctrl_click_image_value: {IMAGE: "%LOCALAPPDATA%\\WinCtrl\\data\\images\\vorlage.png"}
+};
+
+// One colour per toolbox category. Hidden legacy blocks get the colour of their
+// value variant, so saved plans look the same as new plans.
+const GROUP_COLOURS = {
+    Start: 230,
+    Ausgabe: 45,
+    Logik: 210,
+    Schleifen: 120,
+    Variablen: 330,
+    Werte: 230,
+    Parameter: 30,
+    Fenster: 160,
+    Programme: 280,
+    Eingabe: 20,
+    Maus: 260,
+    Abfragen: 200,
+    Bildschirm: 190,
+    Bilderkennung: 310,
+    OCR: 180,
+    Medien: 60,
+    Warten: 90,
+    System: 0
+};
+
+function applyGroupColours() {
+    const byType = new Map(definitions.map(d => [d.type, d]));
+    for (const category of toolbox.contents) {
+        const colour = GROUP_COLOURS[category.name];
+        if (colour === undefined) continue;
+        for (const item of category.contents || []) {
+            const def = byType.get(item.type);
+            if (!def) continue;
+            def.colour = colour;
+            const base = byType.get(item.type.replace(/_value$/, "")) || byType.get(item.type + "_value");
+            if (base) base.colour = colour;
+        }
+    }
+    const text = Blockly.Blocks.text;
+    if (text) {
+        const init = text.init;
+        text.init = function() {
+            init.call(this);
+            this.setColour(GROUP_COLOURS.Werte);
+        };
+    }
+}
+
+function addValueShadows() {
+    for (const [type, inputs] of Object.entries(VALUE_SHADOWS)) {
+        const definition = Blockly.Blocks[type];
+        if (!definition) continue;
+        const init = definition.init;
+        definition.init = function() {
+            init.call(this);
+            for (const [name, text] of Object.entries(inputs)) {
+                const connection = this.getInput(name)?.connection;
+                if (connection && !connection.getShadowState()) {
+                    connection.setShadowState({type: "text", fields: {TEXT: text}});
+                }
+            }
+        };
+    }
+}
+
+definitions.push({type:"winctrl_window_exists_value",message0:"Fenster vorhanden %1",args0:[{type:"input_value",name:"VALUE"}],output:"Boolean",colour:210});
+definitions.push({type:"winctrl_process_running_value",message0:"Prozess läuft %1",args0:[{type:"input_value",name:"VALUE"}],output:"Boolean",colour:210});
+definitions.push({type:"winctrl_window_bounds_value",message0:"Fensterposition und -größe (X,Y,B,H) %1",args0:[{type:"input_value",name:"VALUE"}],output:"String",colour:160,tooltip:"Liefert X,Y,Breite,Höhe des Fensters als Text, z.B. für eine Variable."});
+definitions.push({type:"winctrl_file_exists_value",message0:"Datei vorhanden %1",args0:[{type:"input_value",name:"VALUE"}],output:"Boolean",colour:210});
+definitions.push({type:"winctrl_if_process_value",message0:"Wenn Prozess läuft %1",args0:[{type:"input_value",name:"VALUE"}],message1:"dann %1",args1:[{type:"input_statement",name:"DO"}],message2:"sonst %1",args2:[{type:"input_statement",name:"ELSE"}],previousStatement:null,nextStatement:null,colour:210});
 definitions.push({
     type: "winctrl_mouse_click_at_value",
-    message0: "Maus bewegen zu X,Y (Wert) %1 und klicken %2",
+    message0: "Maus bewegen zu X,Y %1 und klicken %2",
     args0: [
         {type: "input_value", name: "VALUE"},
         {type: "field_dropdown", name: "BUTTON", options: [["Links", "left"], ["Rechts", "right"], ["Doppelklick", "double"], ["Mitte", "middle"]]}
@@ -758,7 +855,7 @@ definitions.push({
 
 definitions.push({
     type: "winctrl_notify_value",
-    message0: "Benachrichtigung (Wert) Typ %1 Titel %2 Text %3 Dauer %4 s Größe %5 Position %6 Stil %7 Balken %8 Text zentrieren %9 Vollbild %10",
+    message0: "Benachrichtigung Typ %1 Titel %2 Text %3 Dauer %4 s Größe %5 Position %6 Stil %7 Balken %8 Text zentrieren %9 Vollbild %10",
     args0: [
         {type: "field_dropdown", name: "TYPE", options: [["Windows intern", "windows"], ["Popup-Fenster", "popup"]]},
         {type: "input_value", name: "TITLE"},
@@ -779,7 +876,7 @@ definitions.push({
 
 definitions.push({
     type: "winctrl_screenshot_value",
-    message0: "Screenshot speichern unter (Wert) %1 Bildschirm %2 Bereich %3",
+    message0: "Screenshot speichern unter %1 Bildschirm %2 Bereich %3",
     args0: [
         {type: "input_value", name: "VALUE"},
         {type: "field_dropdown", name: "SCREEN", options: [["Alle Monitore", "all"], ["Hauptmonitor", "primary"], ["Zweiter Monitor", "secondary"]]},
@@ -796,7 +893,7 @@ function ocrValueArgs() {
 }
 definitions.push({
     type: "winctrl_read_text_value",
-    message0: "Text lesen (Wert) Bereich %1 Bildschirm %2 Sprache %3",
+    message0: "Text lesen Bereich %1 Bildschirm %2 Sprache %3",
     args0: ocrValueArgs(),
     output: "String",
     colour: 190,
@@ -804,7 +901,7 @@ definitions.push({
 });
 definitions.push({
     type: "winctrl_wait_text_value",
-    message0: "Warten bis Text erscheint (Wert) %1 Bereich %2 Bildschirm %3 Sprache %4 maximal %5 Sekunden",
+    message0: "Warten bis Text erscheint %1 Bereich %2 Bildschirm %3 Sprache %4 maximal %5 Sekunden",
     args0: [{type: "input_value", name: "VALUE"}, ...ocrArgs(), {type: "field_number", name: "SECONDS", value: 10, min: 0, max: 7200}],
     previousStatement: null,
     nextStatement: null,
@@ -813,7 +910,7 @@ definitions.push({
 });
 definitions.push({
     type: "winctrl_click_text_value",
-    message0: "Auf Text klicken (Wert) %1 Bereich %2 Bildschirm %3 Sprache %4 Maustaste %5",
+    message0: "Auf Text klicken %1 Bereich %2 Bildschirm %3 Sprache %4 Maustaste %5",
     args0: [{type: "input_value", name: "VALUE"}, ...ocrArgs(), {type: "field_dropdown", name: "BUTTON", options: [["Links", "left"], ["Rechts", "right"], ["Doppelklick", "double"], ["Mitte", "middle"]]}],
     previousStatement: null,
     nextStatement: null,
@@ -826,7 +923,7 @@ function imageValueArgs() {
 }
 definitions.push({
     type: "winctrl_image_exists_value",
-    message0: "Bild gefunden (Wert) %1 Bildschirm %2 Konfidenz %3",
+    message0: "Bild gefunden %1 Bildschirm %2 Konfidenz %3",
     args0: imageValueArgs(),
     output: "Boolean",
     colour: 200,
@@ -834,7 +931,7 @@ definitions.push({
 });
 definitions.push({
     type: "winctrl_image_position_value",
-    message0: "Position von Bild (X,Y) (Wert) %1 Bildschirm %2 Konfidenz %3",
+    message0: "Position von Bild (X,Y) %1 Bildschirm %2 Konfidenz %3",
     args0: imageValueArgs(),
     output: "String",
     colour: 200,
@@ -842,7 +939,7 @@ definitions.push({
 });
 definitions.push({
     type: "winctrl_wait_image_value",
-    message0: "Warten bis Bild erscheint (Wert) %1 Bildschirm %2 Konfidenz %3 maximal %4 Sekunden",
+    message0: "Warten bis Bild erscheint %1 Bildschirm %2 Konfidenz %3 maximal %4 Sekunden",
     args0: [...imageValueArgs(), {type: "field_number", name: "SECONDS", value: 10, min: 0, max: 7200}],
     previousStatement: null,
     nextStatement: null,
@@ -851,7 +948,7 @@ definitions.push({
 });
 definitions.push({
     type: "winctrl_click_image_value",
-    message0: "Auf Bild klicken (Wert) %1 Bildschirm %2 Konfidenz %3 Maustaste %4",
+    message0: "Auf Bild klicken %1 Bildschirm %2 Konfidenz %3 Maustaste %4",
     args0: [...imageValueArgs(), {type: "field_dropdown", name: "BUTTON", options: [["Links", "left"], ["Rechts", "right"], ["Doppelklick", "double"], ["Mitte", "middle"]]}],
     previousStatement: null,
     nextStatement: null,
@@ -859,30 +956,27 @@ definitions.push({
     tooltip: IMAGE_TOOLTIP
 });
 
-addBlocks("Programme", ["winctrl_focus_window_value", "winctrl_close_window_value", "winctrl_minimize_window_value",
-    "winctrl_maximize_window_value", "winctrl_wait_window_value", "winctrl_move_window_value", "winctrl_resize_window_value",
-    "winctrl_window_bounds_value", "winctrl_if_process_value", "winctrl_start_app_value", "winctrl_start_app_hidden_value",
-    "winctrl_start_store_app_value", "winctrl_open_url_value"]);
-addBlocks("Abfragen", ["winctrl_window_exists_value", "winctrl_process_running_value", "winctrl_file_exists_value"]);
-addBlocks("OCR", ["winctrl_read_text_value", "winctrl_wait_text_value", "winctrl_click_text_value"]);
-addBlocks("Eingabe", ["winctrl_type_text_value", "winctrl_set_clipboard_value", "winctrl_press_key_value", "winctrl_hotkey_value"]);
-addBlocks("Maus", ["winctrl_mouse_move_value", "winctrl_mouse_drag_value", "winctrl_mouse_click_at_value", "winctrl_scroll_value"]);
-addBlocks("Bildschirm", ["winctrl_screenshot_value"]);
-addBlocks("Bilderkennung", ["winctrl_image_exists_value", "winctrl_image_position_value", "winctrl_wait_image_value", "winctrl_click_image_value"]);
-addBlocks("Medien", ["winctrl_volume_value"]);
-addBlocks("System", ["winctrl_wait_value", "winctrl_notify_value"]);
-
 // Editor wizards: read mouse coordinates and window titles for the selected block.
-const wizardPointBlocks = new Set(["winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click_at"]);
+const wizardPointBlocks = new Set([
+    "winctrl_mouse_move", "winctrl_mouse_drag", "winctrl_mouse_click_at",
+    "winctrl_mouse_move_value", "winctrl_mouse_drag_value", "winctrl_mouse_click_at_value"
+]);
 const wizardWindowBlocks = new Set([
     "winctrl_focus_window", "winctrl_close_window", "winctrl_minimize_window",
     "winctrl_maximize_window", "winctrl_wait_window", "winctrl_window_exists",
-    "winctrl_move_window", "winctrl_resize_window", "winctrl_window_bounds"
+    "winctrl_move_window", "winctrl_resize_window", "winctrl_window_bounds",
+    "winctrl_focus_window_value", "winctrl_close_window_value", "winctrl_minimize_window_value",
+    "winctrl_maximize_window_value", "winctrl_wait_window_value", "winctrl_window_exists_value",
+    "winctrl_move_window_value", "winctrl_resize_window_value", "winctrl_window_bounds_value"
 ]);
 const wizardImageBlocks = new Set([
-    "winctrl_image_exists", "winctrl_image_position", "winctrl_wait_image", "winctrl_click_image"
+    "winctrl_image_exists", "winctrl_image_position", "winctrl_wait_image", "winctrl_click_image",
+    "winctrl_image_exists_value", "winctrl_image_position_value", "winctrl_wait_image_value", "winctrl_click_image_value"
 ]);
-const wizardAreaBlocks = new Set(["winctrl_read_text", "winctrl_wait_text", "winctrl_click_text", "winctrl_screenshot"]);
+const wizardAreaBlocks = new Set([
+    "winctrl_read_text", "winctrl_wait_text", "winctrl_click_text", "winctrl_screenshot",
+    "winctrl_read_text_value", "winctrl_wait_text_value", "winctrl_click_text_value", "winctrl_screenshot_value"
+]);
 let wizardBlockId = null;
 let wizardTimer = null;
 let wizardDismissed = null;
@@ -907,8 +1001,17 @@ function fillSelectedField(value, blockId, fieldName="VALUE") {
         return notify("Blockauswahl hat sich geändert. Wert nicht übernommen.", {kind: "warning"});
     }
     const field = block.getField(fieldName);
-    if (!field) return notify("Dieser Block hat kein passendes Feld.", {kind: "error"});
-    field.setValue(String(value));
+    if (field) {
+        field.setValue(String(value));
+        return notify("Wert übernommen: " + value, {kind: "success"});
+    }
+    const connection = block.getInput(fieldName)?.connection;
+    if (!connection) return notify("Dieser Block hat kein passendes Feld.", {kind: "error"});
+    const target = connection.targetBlock();
+    if (target && !target.isShadow()) {
+        return notify("Dieses Feld ist mit einem Wertblock verbunden. Wert nicht übernommen.", {kind: "warning"});
+    }
+    connection.setShadowState({type: "text", fields: {TEXT: String(value)}});
     notify("Wert übernommen: " + value, {kind: "success"});
 }
 
