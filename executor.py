@@ -296,7 +296,39 @@ class Runner:
         elif t == "winctrl_shutdown_pc":
             if not self.settings.get("allow_dangerous_actions"):
                 raise ValueError("Shutdown nicht freigegeben")
-            subprocess.run(["shutdown", "/s", "/t", "10"], check=True, timeout=5)
+            action = str(self.field(b, "ACTION", "shutdown") or "shutdown").strip().lower()
+            if action not in ("shutdown", "restart", "logoff", "hibernate"):
+                raise ValueError("Unbekannte PC-Aktion: " + action)
+            now = str(self.field(b, "NOW", "FALSE")).strip().upper() == "TRUE"
+            seconds = 0
+            if not now:
+                raw = str(self.field(b, "DELAY", "10")).strip().replace(",", ".")
+                try:
+                    delay = float(raw)
+                except ValueError:
+                    raise ValueError("Ungültige Wartezeit: " + raw) from None
+                unit = str(self.field(b, "UNIT", "seconds") or "seconds").strip().lower()
+                multiplier = {"seconds": 1, "minutes": 60, "hours": 3600}.get(unit)
+                if multiplier is None:
+                    raise ValueError("Ungültige Zeiteinheit: " + unit)
+                if delay != delay or delay < 0 or delay == float("inf"):
+                    raise ValueError("Ungültige Wartezeit: " + raw)
+                seconds = int(round(delay * multiplier))
+                if seconds > 315360000:
+                    raise ValueError("Wartezeit ist zu groß")
+            if action == "shutdown":
+                command = ["shutdown", "/s", "/t", str(seconds)]
+            elif action == "restart":
+                command = ["shutdown", "/r", "/t", str(seconds)]
+            elif action == "logoff":
+                if seconds:
+                    raise ValueError("Abmelden unterstützt keine Verzögerung")
+                command = ["shutdown", "/l"]
+            else:
+                if seconds:
+                    raise ValueError("Ruhezustand unterstützt keine Verzögerung")
+                command = ["shutdown", "/h"]
+            subprocess.run(command, check=True, timeout=5)
         elif t == "winctrl_set_clipboard":
             import pyperclip
 
@@ -305,10 +337,16 @@ class Runner:
         else:
             import pyautogui as p
 
-            if t == "winctrl_press_key":
+            if t in ("winctrl_press_key", "winctrl_press_key_choice"):
                 p.press(str(value).strip().lower())
-            elif t == "winctrl_hotkey":
-                keys = [x.strip().lower() for x in str(value).split("+") if x.strip()]
+            elif t in ("winctrl_hotkey", "winctrl_hotkey_two", "winctrl_hotkey_three"):
+                if t == "winctrl_hotkey_two":
+                    keys = [self.field(b, "KEY1", "ctrl"), self.field(b, "KEY2", "s")]
+                elif t == "winctrl_hotkey_three":
+                    keys = [self.field(b, "KEY1", "ctrl"), self.field(b, "KEY2", "shift"), self.field(b, "KEY3", "esc")]
+                else:
+                    keys = [x.strip().lower() for x in str(value).split("+") if x.strip()]
+                keys = [str(x).strip().lower() for x in keys if str(x).strip()]
                 if not keys:
                     raise ValueError("Keine Taste angegeben")
                 p.hotkey(*keys)
@@ -339,7 +377,15 @@ class Runner:
                 p.moveTo(x, y)
                 mouse_click(p, self.field(b, "BUTTON", "left"))
             elif t == "winctrl_scroll":
-                p.scroll(int(value))
+                direction = self.field(b, "DIRECTION", None)
+                if direction is None:
+                    p.scroll(int(value))
+                else:
+                    direction = str(direction).strip().lower()
+                    if direction not in ("up", "down"):
+                        raise ValueError("Unbekannte Scrollrichtung: " + direction)
+                    amount = abs(int(value))
+                    p.scroll(amount if direction == "up" else -amount)
             elif t == "winctrl_focus_window":
                 windows = p.getWindowsWithTitle(str(value))
                 if not windows:
