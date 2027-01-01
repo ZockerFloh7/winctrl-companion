@@ -371,6 +371,18 @@ class ExecutorTests(unittest.TestCase):
         self.run_plan(block('winctrl_scroll', '-3'))
         self.gui.scroll.assert_called_with(-3)
 
+    def test_scroll_direction(self):
+        self.run_plan(inp(block('winctrl_scroll_value', DIRECTION='down'), 'VALUE', block('math_number', NUM=2)))
+        self.gui.scroll.assert_called_with(-2)
+        self.run_plan(inp(block('winctrl_scroll_value', DIRECTION='up'), 'VALUE', block('math_number', NUM=2)))
+        self.gui.scroll.assert_called_with(2)
+        self.run_plan(inp(block('winctrl_scroll_value', DIRECTION='up'), 'VALUE', block('math_number', NUM=-2)))
+        self.gui.scroll.assert_called_with(2)
+
+    def test_scroll_unknown_direction(self):
+        with self.assertRaisesRegex(ValueError, 'Unbekannte Scrollrichtung'):
+            self.run_plan(inp(block('winctrl_scroll_value', DIRECTION='links'), 'VALUE', block('math_number', NUM=2)))
+
     def test_press_key_choice(self):
         self.run_plan(block('winctrl_press_key_choice', 'pagedown'))
         self.gui.press.assert_called_with('pagedown')
@@ -523,6 +535,37 @@ class ExecutorTests(unittest.TestCase):
         with patch('executor.subprocess.run') as run:
             self.run_plan(block('winctrl_shutdown_pc'), {'allow_dangerous_actions': True})
             run.assert_called_once_with(['shutdown', '/s', '/t', '10'], check=True, timeout=5)
+
+    def test_shutdown_options(self):
+        cases = [
+            ({'ACTION': 'restart', 'NOW': 'FALSE', 'DELAY': '5', 'UNIT': 'seconds'}, ['shutdown', '/r', '/t', '5']),
+            ({'ACTION': 'restart', 'NOW': 'TRUE'}, ['shutdown', '/r', '/t', '0']),
+            ({'NOW': 'TRUE'}, ['shutdown', '/s', '/t', '0']),
+            ({'ACTION': 'logoff', 'NOW': 'TRUE'}, ['shutdown', '/l']),
+            ({'ACTION': 'hibernate', 'NOW': 'TRUE'}, ['shutdown', '/h']),
+            ({'ACTION': 'shutdown', 'NOW': 'FALSE', 'DELAY': '2', 'UNIT': 'minutes'}, ['shutdown', '/s', '/t', '120']),
+            ({'ACTION': 'shutdown', 'NOW': 'FALSE', 'DELAY': '1', 'UNIT': 'hours'}, ['shutdown', '/s', '/t', '3600']),
+        ]
+        for fields, expected in cases:
+            with self.subTest(fields=fields), patch('executor.subprocess.run') as run:
+                self.run_plan(block('winctrl_shutdown_pc', **fields), {'allow_dangerous_actions': True})
+                run.assert_called_once_with(expected, check=True, timeout=5)
+
+    def test_shutdown_option_errors(self):
+        cases = [
+            ({'ACTION': 'logoff', 'NOW': 'FALSE', 'DELAY': '5'}, 'Abmelden unterstützt keine Verzögerung'),
+            ({'ACTION': 'hibernate', 'NOW': 'FALSE', 'DELAY': '5'}, 'Ruhezustand unterstützt keine Verzögerung'),
+            ({'ACTION': 'format'}, 'Unbekannte PC-Aktion'),
+            ({'NOW': 'FALSE', 'DELAY': 'bald'}, 'Ungültige Wartezeit'),
+            ({'NOW': 'FALSE', 'DELAY': '-1'}, 'Ungültige Wartezeit'),
+            ({'NOW': 'FALSE', 'DELAY': '5', 'UNIT': 'days'}, 'Ungültige Zeiteinheit'),
+            ({'NOW': 'FALSE', 'DELAY': '999999999', 'UNIT': 'hours'}, 'Wartezeit ist zu groß'),
+        ]
+        for fields, message in cases:
+            with self.subTest(fields=fields), patch('executor.subprocess.run') as run:
+                with self.assertRaisesRegex(ValueError, message):
+                    self.run_plan(block('winctrl_shutdown_pc', **fields), {'allow_dangerous_actions': True})
+                run.assert_not_called()
 
     def test_lock_mock(self):
         win = types.SimpleNamespace(user32=types.SimpleNamespace(LockWorkStation=Mock(return_value=1)))
