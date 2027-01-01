@@ -20,7 +20,7 @@ Blockly zusammengestellt.
 - Bildschirm ein- und ausschalten (alle Monitore zusammen). Das Einschalten per Block klappt nicht bei jedem Monitor; Maus oder Tastatur weckt den Bildschirm zuverlässig.
 - Zwischenablage füllen und Benachrichtigungen senden: Windows intern (Toast) oder als Popup-Fenster mit Dauer, Größe, Position und Stil
 - Text einfügen auch mit Wertblock: Der Text kommt aus einem verbundenen Block, z. B. Parameter, Variable, Text oder Zwischenablage
-- „(Wert)“-Varianten für viele Blöcke: Fenstertitel, Prozessname, Suchtext, Programm, App, Adresse, Tasten, Klickposition, Dateipfad, Bildpfad, Screenshot-Pfad und -Bereich, Benachrichtigungstitel und -text sowie Zahlen wie Wartezeit, Scrollen und Lautstärke können aus einem verbundenen Wertblock kommen
+- Blöcke mit Wert-Eingang: Fenstertitel, Prozessname, Suchtext, Programm, App, Adresse, Tasten, Klickposition, Dateipfad, Bildpfad, Screenshot-Pfad und -Bereich, Benachrichtigungstitel und -text sowie Zahlen wie Wartezeit, Scrollen und Lautstärke können aus einem verbundenen Wertblock kommen. Diese Blöcke ersetzen die bisherigen Felder-Blöcke in der Toolbox. Ohne verbundenen Wertblock enthalten sie einen Standard-Textblock mit Vorgabewert
 - Fehlerbehandlung: Fehler abfangen, Abläufe wiederholen, letzte Fehlermeldung lesen
 - Fenster verschieben, Größe ändern und Position sowie Größe lesen
 - Bildschirm-Auswahl im Vollbild: Rechteck aufziehen oder Punkt klicken, mit Zoom-Lupe und Cursor für OCR-Bereiche, Screenshots, Bilderkennung und Klickpositionen
@@ -166,7 +166,7 @@ Bildschirm ohne externes Programm, also auch ohne Konsolenfenster.
 - Die Datei wird erst unter einem temporären Namen geschrieben und dann
   umbenannt. Wer sie abholt, sieht nie ein halb geschriebenes Bild.
 - „Pfad des letzten Screenshots“ liefert den Dateipfad, z. B. für
-  „Rückgabewert senden (Wert)“.
+  „Rückgabewert senden“.
 
 Das zuletzt gespeicherte Bild liefert der Kommandoserver direkt aus,
 mit demselben Token und derselben IP-Whitelist wie alle anderen Aufrufe:

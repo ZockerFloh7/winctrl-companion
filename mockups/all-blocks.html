@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WinCtrl – alle Blöcke (Übersicht)</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --bg: #0f172a; --panel: #1e293b; --line: #334155; --text: #e2e8f0; --muted: #94a3b8; }
+  body { margin: 0; padding: 28px 22px 60px; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 14px; line-height: 1.5; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 0 0 18px; font-size: 14px; color: var(--muted); }
+  .legend b { color: var(--text); font-weight: 600; }
+  .nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 26px; }
+  .nav a { color: #bae6fd; text-decoration: none; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+  .nav a:hover { background: #334155; }
+  section { margin: 0 0 30px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  h2 .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  h2 .count { font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .stack { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .block { --block-color: #64748b; position: relative; display: inline-block; max-width: 100%; background: var(--block-color); color: #fff; border-radius: 9px; padding: 9px 14px 9px 22px; font-size: 16.5px; line-height: 1.55; box-shadow: 0 2px 0 rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.18); text-shadow: 0 1px 0 rgba(0,0,0,.18); }
+  .block.is-statement::before { content: ""; position: absolute; left: -1px; top: 50%; width: 12px; height: 12px; transform: translateY(-50%); border-radius: 50%; background: var(--bg); }
+  .block.is-value { border-radius: 18px; padding: 8px 16px; }
+  .block.is-value::after { content: ""; position: absolute; right: -1px; top: 50%; width: 10px; height: 10px; transform: translateY(-50%); border-radius: 50%; background: var(--bg); }
+  .block .line { white-space: normal; }
+  .block .line.sub { margin: 4px 0 0 14px; padding-left: 8px; border-left: 2px solid rgba(0,0,0,.18); }
+  .block .quote { font-size: 1.25em; line-height: 1; font-weight: 700; opacity: .95; }
+  .field { display: inline-block; background: #eef2f6; color: #0f172a; text-shadow: none; border-radius: 4px; padding: 1px 8px; margin: 0 3px; font-size: .92em; line-height: 1.5; vertical-align: 1px; white-space: nowrap; }
+  .field.dropdown { padding-right: 6px; }
+  .field.variable { border-radius: 999px; }
+  .value-slot { display: inline-flex; align-items: center; margin: 0 3px; vertical-align: middle; }
+  .shadow-text { display: inline-flex; align-items: center; gap: 3px; background: rgba(0,0,0,.16); border-radius: 14px; padding: 0 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  .shadow-text .field { margin: 0 1px; }
+  .shadow-number { display: inline-block; background: #eef2f6; color: #0f172a; text-shadow: none; border-radius: 999px; padding: 1px 10px; font-size: .92em; line-height: 1.5; }
+  .socket-empty { display: inline-block; border: 1px dashed rgba(255,255,255,.55); border-radius: 999px; padding: 0 9px; font-size: .82em; color: rgba(255,255,255,.8); text-shadow: none; }
+  .stmt-empty { display: inline-block; border: 1px dashed rgba(255,255,255,.55); border-radius: 6px; padding: 0 9px; font-size: .82em; color: rgba(255,255,255,.8); text-shadow: none; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  @media (max-width: 640px) { .block { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>WinCtrl Companion – alle Blöcke</h1>
+  <p class="lead">Übersicht der aktuellen Editor-Toolbox: 70 Blöcke in 18 Gruppen, davon 56 WinCtrl-Blöcke. Jede Gruppe hat eine Farbe.</p>
+  <div class="legend">
+    <span><b>Helles Feld</b> = fester Wert oder Auswahl</span>
+    <span><b>„…“</b> = Standard-Textblock (Vorgabe)</span>
+    <span><b>Zahl-Pille</b> = Standard-Zahlenblock</span>
+    <span><b>Wert</b> = leerer Wert-Eingang</span>
+    <span><b>Ablauf</b> = verschachtelter Ablauf</span>
+  </div>
+  <div class="nav"><a href="#cat-Start">Start</a><a href="#cat-Ausgabe">Ausgabe</a><a href="#cat-Logik">Logik</a><a href="#cat-Schleifen">Schleifen</a><a href="#cat-Variablen">Variablen</a><a href="#cat-Werte">Werte</a><a href="#cat-Parameter">Parameter</a><a href="#cat-Fenster">Fenster</a><a href="#cat-Programme">Programme</a><a href="#cat-Eingabe">Eingabe</a><a href="#cat-Maus">Maus</a><a href="#cat-Abfragen">Abfragen</a><a href="#cat-Bildschirm">Bildschirm</a><a href="#cat-Bilderkennung">Bilderkennung</a><a href="#cat-OCR">OCR</a><a href="#cat-Medien">Medien</a><a href="#cat-Warten">Warten</a><a href="#cat-System">System</a></div>
+  <section id="cat-Start">
+    <h2><span class="dot" style="background: rgb(91, 104, 166)"></span>Start<span class="count">1 Block</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(91, 104, 166)" title=""><div class="line">Wenn Aktion gestartet wird</div></div>
+    </div>
+  </section>
+  <section id="cat-Ausgabe">
+    <h2><span class="dot" style="background: rgb(166, 147, 91)"></span>Ausgabe<span class="count">4 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(166, 147, 91)" title="Sendet einen Variablenwert oder Ausdruck als Rückgabewert an den Client"><div class="line">Rückgabewert senden <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">OK</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 147, 91)" title=""><div class="line">Logge <span class="field dropdown">Info ▾</span> <span class="field">Mein Logeintrag</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 147, 91)" title=""><div class="line">Logge Wert <span class="value-slot"><span class="socket-empty">Wert</span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 147, 91)" title="Wie „Benachrichtigung“, nimmt aber Titel und Text als Wertblock an. Alle anderen Einstellungen bleiben fest."><div class="line">Benachrichtigung Typ <span class="field dropdown">Windows intern ▾</span> Titel <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">WinCtrl</span><span class="quote">”</span></span></span> Text <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Fertig</span><span class="quote">”</span></span></span> Dauer <span class="field">5</span> s Größe <span class="field">380,120</span> Position <span class="field dropdown">Oben rechts ▾</span> Stil <span class="field dropdown">Dunkel ▾</span> Balken <span class="field dropdown">An ▾</span> Text zentrieren <span class="field dropdown">Aus ▾</span> Vollbild <span class="field dropdown">Aus ▾</span></div></div>
+    </div>
+  </section>
+  <section id="cat-Logik">
+    <h2><span class="dot" style="background: rgb(91, 128, 166)"></span>Logik<span class="count">5 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(91, 128, 166)" title="Führt den oberen Teil aus, wenn die Bedingung wahr ist."><div class="line">Wenn <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">wahr</span><span class="quote">”</span></span></span></div><div class="line sub">dann </div><div class="line sub">sonst </div></div>
+      <div class="block is-value" style="--block-color: rgb(91, 128, 166)" title="Vergleicht zwei Werte."><div class="line"><span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">a</span><span class="quote">”</span></span></span> <span class="field dropdown">= ▾</span> <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">b</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-value" style="--block-color: rgb(91, 128, 166)" title="Verknüpft zwei Bedingungen mit und oder oder."><div class="line"><span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">wahr</span><span class="quote">”</span></span></span> <span class="field dropdown">und ▾</span> <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">falsch</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-value" style="--block-color: rgb(91, 128, 166)" title="Kehrt eine Bedingung um."><div class="line">nicht <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">wahr</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-value" style="--block-color: rgb(91, 128, 166)" title="Fester Wahrheitswert."><div class="line"><span class="field dropdown">wahr ▾</span></div></div>
+    </div>
+  </section>
+  <section id="cat-Schleifen">
+    <h2><span class="dot" style="background: rgb(91, 166, 91)"></span>Schleifen<span class="count">7 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 91)" title="Wiederholt den Ablauf eine feste Anzahl von Malen."><div class="line">Wiederhole <span class="value-slot"><span class="shadow-number">10</span></span> mal</div><div class="line sub"><span class="stmt-empty">Ablauf</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 91)" title="Wiederholt den Ablauf, solange eine Bedingung gilt oder bis sie gilt."><div class="line">Wiederhole <span class="field dropdown">solange ▾</span> <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">wahr</span><span class="quote">”</span></span></span></div><div class="line sub"><span class="stmt-empty">Ablauf</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 91)" title="Mit Schleife abbrechen beenden. Das Aktionszeitlimit bleibt aktiv."><div class="line">Wiederhole bis Abbruch <span class="stmt-empty">Ablauf</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 91)" title="Beendet die Schleife oder springt zum nächsten Durchlauf."><div class="line"><span class="field dropdown">Schleife abbrechen ▾</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 91)" title="Führt den oberen Teil aus. Bei einem Fehler läuft der untere Teil. Die Meldung steht in „Letzte Fehlermeldung“."><div class="line">Versuche <span class="stmt-empty">Ablauf</span> bei Fehler <span class="stmt-empty">Ablauf</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 91)" title="Versucht den Ablauf mehrmals. Zwischen den Versuchen wartet der Block die Pause ab."><div class="line">Wiederhole bei Fehler <span class="stmt-empty">Ablauf</span> höchstens <span class="field">3</span> Mal Pause <span class="field">1</span> Sekunden</div></div>
+      <div class="block is-value" style="--block-color: rgb(91, 166, 91)" title="Meldung des letzten abgefangenen Fehlers."><div class="line">Letzte Fehlermeldung</div></div>
+    </div>
+  </section>
+  <section id="cat-Variablen">
+    <h2><span class="dot" style="background: rgb(166, 91, 128)"></span>Variablen<span class="count">3 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(166, 91, 128)" title="Speichert einen Wert in einer Variable."><div class="line">Setze <span class="field variable">variable</span> auf <span class="value-slot"><span class="shadow-number">0</span></span></div></div>
+      <div class="block is-value" style="--block-color: rgb(166, 91, 128)" title="Liest den Wert einer Variable."><div class="line"><span class="field variable">variable</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 91, 128)" title="Addiert eine Zahl zu einer Variable."><div class="line">Erhöhe <span class="field variable">variable</span> um <span class="value-slot"><span class="shadow-number">1</span></span></div></div>
+    </div>
+  </section>
+  <section id="cat-Werte">
+    <h2><span class="dot" style="background: rgb(91, 104, 166)"></span>Werte<span class="count">3 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-value" style="--block-color: rgb(91, 104, 166)" title="Zahl"><div class="line"><span class="field">0</span></div></div>
+      <div class="block is-value" style="--block-color: rgb(91, 104, 166)" title="Rechnet mit zwei Zahlen."><div class="line"><span class="value-slot"><span class="shadow-number">1</span></span> <span class="field dropdown">+ ▾</span> <span class="value-slot"><span class="shadow-number">1</span></span></div></div>
+      <div class="block is-value" style="--block-color: rgb(91, 104, 166)" title="Textblock"><div class="line"><span class="field">Text</span></div></div>
+    </div>
+  </section>
+  <section id="cat-Parameter">
+    <h2><span class="dot" style="background: rgb(166, 128, 91)"></span>Parameter<span class="count">1 Block</span></h2>
+    <div class="stack">
+      <div class="block is-value" style="--block-color: rgb(166, 128, 91)" title="Liest einen Parameter aus dem Aufruf, z. B. /netflix?title=Haus. Fehlt der Parameter, gilt der Standardwert."><div class="line">Parameter <span class="field">title</span> Standard <span class="field"></span></div></div>
+    </div>
+  </section>
+  <section id="cat-Fenster">
+    <h2><span class="dot" style="background: rgb(91, 166, 141)"></span>Fenster<span class="count">9 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 141)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Fenster fokussieren <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Editor</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 141)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Fenster schließen <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Editor</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 141)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Fenster minimieren <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Editor</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 141)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Fenster maximieren <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Editor</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 141)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Warten bis Fenster existiert <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Editor</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 141)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Fenster verschieben nach X,Y <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Editor</span><span class="quote">”</span></span></span> <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">100,100</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 141)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Fenster Größe ändern auf Breite,Höhe <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Editor</span><span class="quote">”</span></span></span> <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">800,600</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-value" style="--block-color: rgb(91, 166, 141)" title="Liefert X,Y,Breite,Höhe des Fensters als Text, z.B. für eine Variable."><div class="line">Fensterposition und -größe (X,Y,B,H) <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Editor</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-value" style="--block-color: rgb(91, 166, 141)" title=""><div class="line">Fenster vorhanden <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Editor</span><span class="quote">”</span></span></span></div></div>
+    </div>
+  </section>
+  <section id="cat-Programme">
+    <h2><span class="dot" style="background: rgb(141, 91, 166)"></span>Programme<span class="count">6 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(141, 91, 166)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Programm starten <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">notepad.exe</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(141, 91, 166)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Programm unsichtbar starten <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">powershell -NoProfile -File C:\Skripte\skript.ps1</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(141, 91, 166)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Webseite öffnen <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">https://example.com</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-value" style="--block-color: rgb(141, 91, 166)" title=""><div class="line">Prozess läuft <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">notepad.exe</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(141, 91, 166)" title=""><div class="line">Wenn Prozess läuft <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">notepad.exe</span><span class="quote">”</span></span></span></div><div class="line sub">dann <span class="stmt-empty">Ablauf</span></div><div class="line sub">sonst <span class="stmt-empty">Ablauf</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(141, 91, 166)" title="Startet eine installierte Microsoft-Store-App aus dem Startmenü."><div class="line">Store-App starten <span class="field dropdown">Netflix ▾</span></div></div>
+    </div>
+  </section>
+  <section id="cat-Eingabe">
+    <h2><span class="dot" style="background: rgb(166, 116, 91)"></span>Eingabe<span class="count">5 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(166, 116, 91)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Text tippen <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Hallo</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 116, 91)" title="Fügt den Text aus einem verbundenen Wertblock ein (Unicode), z. B. Parameter, Variable, Text oder Zwischenablage."><div class="line">Text einfügen <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Hallo Welt</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 116, 91)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Text in Zwischenablage kopieren <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">Hallo Welt</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 116, 91)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Taste drücken <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">enter</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 116, 91)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Tastenkombination <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">ctrl+s</span><span class="quote">”</span></span></span></div></div>
+    </div>
+  </section>
+  <section id="cat-Maus">
+    <h2><span class="dot" style="background: rgb(116, 91, 166)"></span>Maus<span class="count">6 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(116, 91, 166)" title=""><div class="line">Mausklick <span class="field dropdown">Links ▾</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(116, 91, 166)" title=""><div class="line">Doppelklick</div></div>
+      <div class="block is-statement" style="--block-color: rgb(116, 91, 166)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Maus bewegen zu X,Y <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">500,400</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(116, 91, 166)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Mit linker Taste ziehen zu X,Y <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">700,400</span><span class="quote">”</span></span></span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(116, 91, 166)" title="Bewegt die Maus zu X,Y aus einem Wertblock und klickt dort."><div class="line">Maus bewegen zu X,Y <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">500,400</span><span class="quote">”</span></span></span> und klicken <span class="field dropdown">Links ▾</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(116, 91, 166)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Scrollen <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">3</span><span class="quote">”</span></span></span></div></div>
+    </div>
+  </section>
+  <section id="cat-Abfragen">
+    <h2><span class="dot" style="background: rgb(91, 141, 166)"></span>Abfragen<span class="count">2 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-value" style="--block-color: rgb(91, 141, 166)" title=""><div class="line">Zwischenablage lesen</div></div>
+      <div class="block is-value" style="--block-color: rgb(91, 141, 166)" title=""><div class="line">Datei vorhanden <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">C:\Windows\notepad.exe</span><span class="quote">”</span></span></span></div></div>
+    </div>
+  </section>
+  <section id="cat-Bildschirm">
+    <h2><span class="dot" style="background: rgb(91, 153, 166)"></span>Bildschirm<span class="count">3 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(91, 153, 166)" title="Wie „Screenshot speichern“, nimmt aber Pfad und Bereich (links,oben,rechts,unten) als Wertblock an."><div class="line">Screenshot speichern unter <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">%USERPROFILE%\Pictures\WinCtrl\screenshot.png</span><span class="quote">”</span></span></span> Bildschirm <span class="field dropdown">Alle Monitore ▾</span> Bereich <span class="value-slot"><span class="socket-empty">Wert</span></span></div></div>
+      <div class="block is-value" style="--block-color: rgb(91, 153, 166)" title="Vollständiger Pfad der zuletzt in dieser Aktion gespeicherten Datei, z. B. für „Rückgabewert senden“"><div class="line">Pfad des letzten Screenshots</div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 153, 166)" title="Schaltet alle Monitore zusammen in den Ruhezustand oder versucht, sie einzuschalten. Hinweis: Das Einschalten klappt nicht bei jedem Monitor (z. B. an DisplayPort). Maus oder Tastatur wecken den Bildschirm zuverlässig."><div class="line">Bildschirm <span class="field dropdown">ausschalten ▾</span></div></div>
+    </div>
+  </section>
+  <section id="cat-Bilderkennung">
+    <h2><span class="dot" style="background: rgb(166, 91, 153)"></span>Bilderkennung<span class="count">4 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-value" style="--block-color: rgb(166, 91, 153)" title="Referenzbild (.png, .jpg oder .bmp). Am besten mit dem Assistenten aufnehmen: Block auswählen, dann ein Rechteck um das Motiv aufziehen."><div class="line">Bild gefunden <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">%LOCALAPPDATA%\WinCtrl\data\images\vorlage.png</span><span class="quote">”</span></span></span> Bildschirm <span class="field dropdown">Alle Monitore ▾</span> Konfidenz <span class="field">0.9</span></div></div>
+      <div class="block is-value" style="--block-color: rgb(166, 91, 153)" title="Referenzbild (.png, .jpg oder .bmp). Am besten mit dem Assistenten aufnehmen: Block auswählen, dann ein Rechteck um das Motiv aufziehen."><div class="line">Position von Bild (X,Y) <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">%LOCALAPPDATA%\WinCtrl\data\images\vorlage.png</span><span class="quote">”</span></span></span> Bildschirm <span class="field dropdown">Alle Monitore ▾</span> Konfidenz <span class="field">0.9</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 91, 153)" title="Referenzbild (.png, .jpg oder .bmp). Am besten mit dem Assistenten aufnehmen: Block auswählen, dann ein Rechteck um das Motiv aufziehen."><div class="line">Warten bis Bild erscheint <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">%LOCALAPPDATA%\WinCtrl\data\images\vorlage.png</span><span class="quote">”</span></span></span> Bildschirm <span class="field dropdown">Alle Monitore ▾</span> Konfidenz <span class="field">0.9</span> maximal <span class="field">10</span> Sekunden</div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 91, 153)" title="Referenzbild (.png, .jpg oder .bmp). Am besten mit dem Assistenten aufnehmen: Block auswählen, dann ein Rechteck um das Motiv aufziehen."><div class="line">Auf Bild klicken <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">%LOCALAPPDATA%\WinCtrl\data\images\vorlage.png</span><span class="quote">”</span></span></span> Bildschirm <span class="field dropdown">Alle Monitore ▾</span> Konfidenz <span class="field">0.9</span> Maustaste <span class="field dropdown">Links ▾</span></div></div>
+    </div>
+  </section>
+  <section id="cat-OCR">
+    <h2><span class="dot" style="background: rgb(91, 166, 166)"></span>OCR<span class="count">3 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-value" style="--block-color: rgb(91, 166, 166)" title="Texterkennung mit Tesseract. Bereich leer = ganzer Bildschirm, sonst links,oben,rechts,unten. Am besten mit dem Assistenten aufnehmen: Block auswählen, dann Bereich im Vollbild aufziehen."><div class="line">Text lesen Bereich <span class="value-slot"><span class="socket-empty">Wert</span></span> Bildschirm <span class="field dropdown">Alle Monitore ▾</span> Sprache <span class="field dropdown">Deutsch + Englisch ▾</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 166)" title="Texterkennung mit Tesseract. Bereich leer = ganzer Bildschirm, sonst links,oben,rechts,unten. Am besten mit dem Assistenten aufnehmen: Block auswählen, dann Bereich im Vollbild aufziehen."><div class="line">Warten bis Text erscheint <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">OK</span><span class="quote">”</span></span></span> Bereich <span class="field"></span> Bildschirm <span class="field dropdown">Alle Monitore ▾</span> Sprache <span class="field dropdown">Deutsch + Englisch ▾</span> maximal <span class="field">10</span> Sekunden</div></div>
+      <div class="block is-statement" style="--block-color: rgb(91, 166, 166)" title="Texterkennung mit Tesseract. Bereich leer = ganzer Bildschirm, sonst links,oben,rechts,unten. Am besten mit dem Assistenten aufnehmen: Block auswählen, dann Bereich im Vollbild aufziehen."><div class="line">Auf Text klicken <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">OK</span><span class="quote">”</span></span></span> Bereich <span class="field"></span> Bildschirm <span class="field dropdown">Alle Monitore ▾</span> Sprache <span class="field dropdown">Deutsch + Englisch ▾</span> Maustaste <span class="field dropdown">Links ▾</span></div></div>
+    </div>
+  </section>
+  <section id="cat-Medien">
+    <h2><span class="dot" style="background: rgb(166, 166, 91)"></span>Medien<span class="count">5 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(166, 166, 91)" title=""><div class="line">Medienaktion <span class="field dropdown">Play/Pause ▾</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 166, 91)" title=""><div class="line">Lautstärke stumm <span class="field dropdown">Ein ▾</span></div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 166, 91)" title=""><div class="line">Medien: nächster Titel</div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 166, 91)" title=""><div class="line">Medien: vorheriger Titel</div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 166, 91)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Lautstärke setzen in % <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">50</span><span class="quote">”</span></span></span></div></div>
+    </div>
+  </section>
+  <section id="cat-Warten">
+    <h2><span class="dot" style="background: rgb(128, 166, 91)"></span>Warten<span class="count">1 Block</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(128, 166, 91)" title="Nimmt einen Wertblock an, z. B. Variable, Parameter, Text oder Abfrage."><div class="line">Warte Sekunden <span class="value-slot"><span class="shadow-text"><span class="quote">“</span><span class="field">1</span><span class="quote">”</span></span></span></div></div>
+    </div>
+  </section>
+  <section id="cat-System">
+    <h2><span class="dot" style="background: rgb(166, 91, 91)"></span>System<span class="count">2 Blöcke</span></h2>
+    <div class="stack">
+      <div class="block is-statement" style="--block-color: rgb(166, 91, 91)" title=""><div class="line">PC sperren</div></div>
+      <div class="block is-statement" style="--block-color: rgb(166, 91, 91)" title=""><div class="line">PC in 10 Sekunden herunterfahren</div></div>
+    </div>
+  </section>
+  <p class="note">Diese Datei ist ein statisches Mockup. Sie lädt kein Blockly und speichert keine Daten.</p>
+</div>
+</body>
+</html>
